@@ -473,16 +473,16 @@ task split_fastq {
 
 task concatenate_fastqs {
     meta {
-        description: "Concatenates multiple gzipped FASTQ files into a single gzipped FASTQ file"
-        help: "Input files are concatenated in the order provided. Gzip streams are concatenated directly without decompression, so all inputs must be gzipped."
+        description: "Concatenates multiple FASTQ files into a single FASTQ file"
+        help: "Input files are concatenated in the order provided. Inputs may be gzipped or uncompressed, but all inputs must use the same compression. Gzipped inputs are concatenated directly without decompression, producing a valid multi-member gzip file."
         outputs: {
-            concatenated_fastq: "Single gzipped FASTQ file containing all reads from the input FASTQs, in input order",
+            concatenated_fastq: "Single FASTQ file containing all reads from the input FASTQs, in input order. Has the same compression as the inputs.",
         }
     }
 
     parameter_meta {
-        fastqs: "Gzipped FASTQ files to concatenate. Order is preserved in the output."
-        outfile_name: "Name for the concatenated FASTQ file"
+        fastqs: "FASTQ files to concatenate (gzipped or uncompressed; all inputs must use the same compression). Order is preserved in the output."
+        outfile_name: "Name for the concatenated FASTQ file. The extension should match the compression of the inputs (e.g. `.fastq.gz` or `.fastq`)."
         modify_disk_size_gb: "Add to or subtract from dynamic disk space allocation. Default disk size is determined by the size of the inputs. Specified in GB."
     }
 

@@ -8,7 +8,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ### Added
 
-- New `concatenate_fastqs` task in `util.wdl`
+- New `concatenate_fastqs` task in `util.wdl` for concatenating gzipped or uncompressed FASTQs
 
 ### Changed
 
