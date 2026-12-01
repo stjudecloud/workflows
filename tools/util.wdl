@@ -470,3 +470,45 @@ task split_fastq {
         maxRetries: 1
     }
 }
+
+task concatenate_fastqs {
+    meta {
+        description: "Concatenates multiple gzipped FASTQ files into a single gzipped FASTQ file"
+        help: "Input files are concatenated in the order provided. Gzip streams are concatenated directly without decompression, so all inputs must be gzipped."
+        outputs: {
+            concatenated_fastq: "Single gzipped FASTQ file containing all reads from the input FASTQs, in input order",
+        }
+    }
+
+    parameter_meta {
+        fastqs: "Gzipped FASTQ files to concatenate. Order is preserved in the output."
+        outfile_name: "Name for the concatenated FASTQ file"
+        modify_disk_size_gb: "Add to or subtract from dynamic disk space allocation. Default disk size is determined by the size of the inputs. Specified in GB."
+    }
+
+    input {
+        Array[File]+ fastqs
+        String outfile_name
+        Int modify_disk_size_gb = 0
+    }
+
+    Float fastqs_size = size(fastqs, "GB")
+    Int disk_size_gb = ceil(fastqs_size * 2) + 10 + modify_disk_size_gb
+
+    command <<<
+        set -euo pipefail
+
+        cat ~{sep(" ", squote(fastqs))} > "~{outfile_name}"
+    >>>
+
+    output {
+        File concatenated_fastq = outfile_name
+    }
+
+    requirements {
+        memory: "4 GB"
+        disks: "~{disk_size_gb} GB"
+        container: "ghcr.io/stjudecloud/util:3.0.4"
+        maxRetries: 1
+    }
+}
