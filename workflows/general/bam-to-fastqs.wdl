@@ -10,15 +10,24 @@ workflow bam_to_fastqs {
         description: "Converts an input BAM file to one or more FASTQ files, performing QC checks along the way"
         category: "Utility"
         outputs: {
-            read1s: "Array of FASTQ files corresponding to either `first` reads (if `paired_end = true`) or all reads (if `paired_end = false`). If `concatenate = true`, contains a single FASTQ file.",
-            read2s: "Array of FASTQ files corresponding to `last` reads (if `paired_end = true`). If `concatenate = true`, contains a single (possibly undefined, if `paired_end = false`) FASTQ file.",
+            read1s: {
+                description: "Array of FASTQ files corresponding to either `first` reads (if `paired_end = true`) or all reads (if `paired_end = false`)",
+                help: "If `concatenate = true`, contains a single FASTQ file.",
+            },
+            read2s: {
+                description: "Array of FASTQ files corresponding to `last` reads (if `paired_end = true`)",
+                help: "If `concatenate = true`, contains a single FASTQ file (undefined if `paired_end = false`).",
+            },
         }
         allowNestedInputs: true
     }
 
     parameter_meta {
         bam: "BAM file to split into FASTQs"
-        prefix: "Prefix for the concatenated FASTQ files. Only used if `concatenate = true`. The extensions `.R1.fastq.gz` and `.R2.fastq.gz` (if `paired_end = true`) or `.fastq.gz` (if `paired_end = false`) will be added."
+        prefix: {
+            description: "Prefix for the concatenated FASTQ files. Only used if `concatenate = true`.",
+            help: "The extensions `.R1.fastq.gz` and `.R2.fastq.gz` (if `paired_end = true`) or `.fastq.gz` (if `paired_end = false`) will be added.",
+        }
         concatenate: "Concatenate the per-read-group FASTQs into a single FASTQ (Single-End) or a single pair of FASTQs (Paired-End)?"
         paired_end: "Is the data Paired-End (true) or Single-End (false)?"
         use_all_cores: "Use all cores for multi-core steps?"
