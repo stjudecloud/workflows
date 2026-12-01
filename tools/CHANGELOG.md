@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## 2026 November
 
+### Added
+
+- New `concatenate_fastqs` task in `util.wdl` for concatenating gzipped or uncompressed FASTQs
+
 ### Changed
 
 - Updated all WDL to v1.3 [#338](https://github.com/stjudecloud/workflows/pull/338)

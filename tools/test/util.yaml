@@ -107,3 +107,11 @@ split_fastq:
         - 1000
         - 10000
         - 100000
+concatenate_fastqs:
+  - name: works
+    inputs:
+      fastqs:
+        - [fastqs/test_R1.fq.gz, fastqs/random10k.r1.fq.gz]
+        - [fastqs/test_R1.fq.gz]
+      outfile_name:
+        - concatenated.fastq.gz
