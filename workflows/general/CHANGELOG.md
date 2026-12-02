@@ -6,6 +6,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## Added
 
+- New `sra_to_fastqs` workflow to download SRA runs as gzipped FASTQs, optionally concatenating them and dumping aligned runs to BAM
 - `concatenate` option to `bam_to_fastqs` to merge the per-read-group FASTQs into a single FASTQ (Single-End) or a single pair of FASTQs (Paired-End)
 
 ## Changed
