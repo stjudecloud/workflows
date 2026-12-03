@@ -1,0 +1,54 @@
+# All tests download from NCBI and require network access.
+# Fixture runs:
+#   SRR13018275: Paired-End, unaligned (~3 MB)
+#   SRR1056036: Single-End, unaligned (~5 MB)
+#   SRR11059945: Paired-End, aligned (~9 MB)
+sra_to_fastqs:
+  - name: separate
+    inputs:
+      accessions:
+        - [SRR13018275, SRR11059945]
+    assertions:
+      outputs:
+        read1s:
+          - Length: 2
+        read2s:
+          - Length: 2
+        metadata:
+          - Length: 2
+  - name: concatenate
+    inputs:
+      accessions:
+        - [SRR13018275, SRR11059945]
+      prefix:
+        - sample
+      concatenate:
+        - true
+    assertions:
+      outputs:
+        read1s:
+          - Length: 1
+        read2s:
+          - Length: 1
+  - name: dump_bam
+    inputs:
+      accessions:
+        - [SRR13018275, SRR11059945]
+      dump_bam:
+        - true
+    assertions:
+      outputs:
+        read1s:
+          - Length: 2
+        bams:
+          - Length: 2
+        bam_indexes:
+          - Length: 2
+  - name: mixed_layouts_cannot_concatenate
+    inputs:
+      accessions:
+        - [SRR13018275, SRR1056036]
+      concatenate:
+        - true
+    assertions:
+      should_fail: true
