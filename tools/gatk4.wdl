@@ -1097,7 +1097,7 @@ task merge_vcfs {
 task compose_str_table {
     meta {
         description: "Builds the short tandem repeat (STR) table of a reference genome with GATK ComposeSTRTableFile"
-        help: "The STR table is a per-reference input to `CalibrateDragstrModel`, which in turn parameterises HaplotypeCaller's DRAGEN mode (`--dragen-mode` with `--dragstr-params-path`). Build it once per reference FASTA."
+        help: "The STR table is a per-reference input to `CalibrateDragstrModel`, which in turn supplies the parameters for HaplotypeCaller's DRAGEN mode (`--dragen-mode` with `--dragstr-params-path`). Build it once per reference FASTA."
         external_help: "https://gatk.broadinstitute.org/hc/en-us/articles/360057439591-ComposeSTRTableFile"
         outputs: {
             str_table: "Zipped STR table for the reference genome",

@@ -95,11 +95,11 @@ task hap_py {
         ln -s "~{query_vcf}" query.vcf.gz
         ln -s "~{query_vcf_index}" query.vcf.gz.tbi
 
-        strat_arg=""
+        strata_arg=""
         if [ -n "~{select_first([stratifications_tsv, ""])}" ]; then
-            mkdir strat
-            tar -xzf "~{stratifications_tar_gz}" -C strat
-            strat_arg="--stratification strat/~{stratifications_tsv}"
+            mkdir strata
+            tar -xzf "~{stratifications_tar_gz}" -C strata
+            strata_arg="--stratification strata/~{stratifications_tsv}"
         fi
 
         sdf_arg=""
@@ -117,14 +117,14 @@ task hap_py {
             -o "~{prefix}" \
             ~{"-f '" + confident_regions_bed + "'"} \
             ~{"-T '" + target_regions_bed + "'"} \
-            $strat_arg \
+            $strata_arg \
             --engine ~{engine} \
             $sdf_arg \
             --roc "~{roc_feature}" \
             --threads ~{threads}
 
         rm -rf "$ref_fasta" "$ref_fasta.fai" truth.vcf.gz truth.vcf.gz.tbi \
-            query.vcf.gz query.vcf.gz.tbi strat sdf
+            query.vcf.gz query.vcf.gz.tbi strata sdf
     >>>
 
     output {

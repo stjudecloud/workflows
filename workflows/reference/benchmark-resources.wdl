@@ -23,7 +23,7 @@ struct RemoteFile {
 workflow benchmark_resources {
     meta {
         name: "Benchmark Resources Download"
-        description: "Downloads and checksums the truth sets and stratifications used by `benchmark-variant-calls`"
+        description: "Downloads and checksum-verifies the truth sets and stratifications used by `benchmark-variant-calls`"
         help: "Truth sets must match the reference build of the callsets (e.g. GIAB GRCh38 benchmarks for GRCh38 no-alt callsets). Supply each truth VCF, its index and its benchmark-regions BED as separate entries."
         category: "Reference"
         outputs: {
