@@ -105,3 +105,13 @@ mark_duplicates_spark:
         - bams/test.bam
       ncpu:
         - 1
+compose_str_table:
+  - name: works
+    inputs:
+      $reference:
+        fasta:
+          - reference/GRCh38.chrY_chrM.fa
+        fasta_index:
+          - reference/GRCh38.chrY_chrM.fa.fai
+        dict:
+          - reference/GRCh38.chrY_chrM.dict

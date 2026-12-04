@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
+## Unreleased
+
+### Added
+
+- `dragmap.wdl` with `build_hash_table` and `align` tasks (DRAGMAP 1.3.0; new `ghcr.io/stjudecloud/dragmap` image)
+- `compose_str_table` task in `gatk4.wdl`
+- `happy.wdl` (`hap_py`, `som_py`) and `truvari.wdl` (`bench`) for benchmarking variant calls
+
 ## 2026 November
 
 ### Added

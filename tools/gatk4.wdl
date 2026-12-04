@@ -1093,3 +1093,65 @@ task merge_vcfs {
         container: "quay.io/biocontainers/gatk4:4.6.2.0--py310hdfd78af_1"
     }
 }
+
+task compose_str_table {
+    meta {
+        description: "Builds the short tandem repeat (STR) table of a reference genome with GATK ComposeSTRTableFile"
+        help: "The STR table is a per-reference input to `CalibrateDragstrModel`, which in turn parameterises HaplotypeCaller's DRAGEN mode (`--dragen-mode` with `--dragstr-params-path`). Build it once per reference FASTA."
+        external_help: "https://gatk.broadinstitute.org/hc/en-us/articles/360057439591-ComposeSTRTableFile"
+        outputs: {
+            str_table: "Zipped STR table for the reference genome",
+        }
+    }
+
+    parameter_meta {
+        fasta: "Reference genome in FASTA format. May be gzipped."
+        fasta_index: "FASTA index (.fai) for the uncompressed reference"
+        dict: "Sequence dictionary (.dict) for the reference"
+        outfile_name: "Name of the output STR table"
+        memory_gb: "RAM to allocate for the task, in GB"
+        modify_disk_size_gb: "Add to or subtract from dynamic disk space allocation. Default disk size is determined by the size of the inputs. Specified in GB."
+    }
+
+    input {
+        File fasta
+        File fasta_index
+        File dict
+        String outfile_name = sub(basename(fasta, ".gz"), "\\.(fasta|fa|fna)$", "") + ".str_table.zip"
+        Int memory_gb = 8
+        Int modify_disk_size_gb = 0
+    }
+
+    Int disk_size_gb = ceil(size(fasta, "GB") * 4) + 10 + modify_disk_size_gb
+    Int java_heap_size = ceil(memory_gb * 0.9)
+
+    command <<<
+        set -euo pipefail
+
+        ref_fasta=~{sub(basename(fasta, ".gz"), ".(fasta|fa|fna)?$", "")}
+        gunzip -c "~{fasta}" > "$ref_fasta.fa" \
+            || ln -sf "~{fasta}" "$ref_fasta.fa"
+        ln -sf "~{fasta_index}" "$ref_fasta.fa.fai"
+        ln -sf "~{dict}" "$ref_fasta.dict"
+
+        gatk \
+            --java-options "-Xmx~{java_heap_size}g" \
+            ComposeSTRTableFile \
+            -R "$ref_fasta.fa" \
+            -O "~{outfile_name}"
+
+        rm -f "$ref_fasta.fa" "$ref_fasta.fa.fai" "$ref_fasta.dict"
+    >>>
+
+    output {
+        File str_table = outfile_name
+    }
+
+    requirements {
+        container: "quay.io/biocontainers/gatk4:4.6.2.0--py310hdfd78af_1"
+        cpu: 1
+        memory: "~{memory_gb} GB"
+        disks: "~{disk_size_gb} GB"
+        maxRetries: 1
+    }
+}

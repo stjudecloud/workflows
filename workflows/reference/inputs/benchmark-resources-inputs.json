@@ -1,0 +1,46 @@
+{
+    "benchmark_resources.files": [
+        {
+            "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/AshkenazimTrio/HG002_NA24385_son/NISTv4.2.1/GRCh38/HG002_GRCh38_1_22_v4.2.1_benchmark.vcf.gz",
+            "name": "HG002_GRCh38_1_22_v4.2.1_benchmark.vcf.gz",
+            "md5": "dc750b3807d4af1f7ffec852e9c2f771",
+            "disk_size_gb": 2
+        },
+        {
+            "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/AshkenazimTrio/HG002_NA24385_son/NISTv4.2.1/GRCh38/HG002_GRCh38_1_22_v4.2.1_benchmark.vcf.gz.tbi",
+            "name": "HG002_GRCh38_1_22_v4.2.1_benchmark.vcf.gz.tbi",
+            "md5": "121e2975fb3ff0317ae6a684d0ce6f2f",
+            "disk_size_gb": 1
+        },
+        {
+            "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/AshkenazimTrio/HG002_NA24385_son/NISTv4.2.1/GRCh38/HG002_GRCh38_1_22_v4.2.1_benchmark_noinconsistent.bed",
+            "name": "HG002_GRCh38_1_22_v4.2.1_benchmark_noinconsistent.bed",
+            "md5": "97265e922a97c69a0391cf3f92a89b8b",
+            "disk_size_gb": 1
+        },
+        {
+            "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/AshkenazimTrio/HG002_NA24385_son/CMRG_v1.00/GRCh38/SmallVariant/HG002_GRCh38_CMRG_smallvar_v1.00.vcf.gz",
+            "name": "HG002_GRCh38_CMRG_smallvar_v1.00.vcf.gz",
+            "md5": "68e9d8db14fd53a1b1e7ee6b0c7e3c08",
+            "disk_size_gb": 1
+        },
+        {
+            "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/AshkenazimTrio/HG002_NA24385_son/CMRG_v1.00/GRCh38/SmallVariant/HG002_GRCh38_CMRG_smallvar_v1.00.vcf.gz.tbi",
+            "name": "HG002_GRCh38_CMRG_smallvar_v1.00.vcf.gz.tbi",
+            "md5": "a346d1e541791354b03a9e33e19e896c",
+            "disk_size_gb": 1
+        },
+        {
+            "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/AshkenazimTrio/HG002_NA24385_son/CMRG_v1.00/GRCh38/SmallVariant/HG002_GRCh38_CMRG_smallvar_v1.00.bed",
+            "name": "HG002_GRCh38_CMRG_smallvar_v1.00.bed",
+            "md5": "57b8af1c46d9091bc3875f4b519c4a30",
+            "disk_size_gb": 1
+        },
+        {
+            "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/genome-stratifications/v3.6/genome-stratifications-GRCh38@all.tar.gz",
+            "name": "genome-stratifications-GRCh38@all.tar.gz",
+            "md5": "f6b0666987b01aec08e9f5fa17707b10",
+            "disk_size_gb": 5
+        }
+    ]
+}

@@ -11,5 +11,5 @@ jobs:
           uses: stjude-rust-labs/sprocket-action@main
           with:
             action: validate
-            wdl_files: "workflows/reference/bwa-db-build.wdl,workflows/reference/gatk-reference.wdl,workflows/reference/qc-reference.wdl,workflows/reference/star-db-build.wdl,workflows/reference/star-db-build.wdl"
-            inputs_files: "@workflows/reference/inputs/bwa-db-build-inputs.json,@workflows/reference/inputs/gatk-reference-inputs.json,@workflows/reference/inputs/qc-reference-inputs.json,@workflows/reference/inputs/star-db-build-inputs.json,@workflows/reference/inputs/star-db-build-mouse-contaminant-inputs.json"
+            wdl_files: "workflows/reference/bwa-db-build.wdl,workflows/reference/gatk-reference.wdl,workflows/reference/qc-reference.wdl,workflows/reference/star-db-build.wdl,workflows/reference/star-db-build.wdl,workflows/reference/dnaseq-reference.wdl,workflows/reference/dnaseq-reference.wdl,workflows/reference/benchmark-resources.wdl"
+            inputs_files: "@workflows/reference/inputs/bwa-db-build-inputs.json,@workflows/reference/inputs/gatk-reference-inputs.json,@workflows/reference/inputs/qc-reference-inputs.json,@workflows/reference/inputs/star-db-build-inputs.json,@workflows/reference/inputs/star-db-build-mouse-contaminant-inputs.json,@workflows/reference/inputs/dnaseq-reference-inputs.json,@workflows/reference/inputs/dnaseq-reference-no-decoy-inputs.json,@workflows/reference/inputs/benchmark-resources-inputs.json"

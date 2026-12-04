@@ -1,0 +1,8 @@
+{
+    "dnaseq_reference.reference_fa_url": "https://ftp.ncbi.nlm.nih.gov/genomes/all/GCA/000/001/405/GCA_000001405.15_GRCh38/seqs_for_alignment_pipelines.ucsc_ids/GCA_000001405.15_GRCh38_no_alt_plus_hs38d1_analysis_set.fna.gz",
+    "dnaseq_reference.reference_fa_name": "GRCh38_no_alt_plus_hs38d1.fa.gz",
+    "dnaseq_reference.reference_name": "GRCh38_no_alt_plus_hs38d1",
+    "dnaseq_reference.reference_fa_md5": "a056c57649f3c9964c68aead3849bbf8",
+    "dnaseq_reference.reference_fa_disk_size_gb": 5,
+    "dnaseq_reference.build_vg": false
+}

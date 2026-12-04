@@ -1,0 +1,9 @@
+build_hash_table:
+  - name: works
+    inputs:
+      reference_fasta:
+        - reference/GRCh38.chrY_chrM.fa
+      ncpu:
+        - 2
+      memory_gb:
+        - 8

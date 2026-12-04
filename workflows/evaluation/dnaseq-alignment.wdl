@@ -3,6 +3,7 @@ version 1.3
 import "../../data_structures/read_group.wdl" as read_group_ds
 import "../../tools/bwa.wdl" as bwa
 import "../../tools/bwamem2.wdl" as bwamem2
+import "../../tools/dragmap.wdl" as dragmap
 import "../../tools/minimap2.wdl" as minimap2
 import "../../tools/samtools.wdl" as samtools
 import "../../tools/vg.wdl" as vg
@@ -22,6 +23,8 @@ workflow align {
             minimap2_bam_index: "BAM index file for minimap2 alignments",
             bwa_bam: "BAM file output from BWA alignment",
             bwa_bam_index: "BAM index file for BWA alignments",
+            dragmap_bam: "BAM file output from DRAGMAP alignment",
+            dragmap_bam_index: "BAM index file for DRAGMAP alignments",
         }
         allowNestedInputs: true
     }
@@ -35,6 +38,7 @@ workflow align {
         giraffe_distance_index: "The vg distance index file for the reference genome"
         minimap2_reference: "The minimap2 index file for the reference genome"
         bwamem_reference: "The BWA index tar.gz file for the reference genome"
+        dragmap_hash_table: "The DRAGMAP hash table tar.gz file for the reference genome. Required when `run_dragmap` is true."
         reference_fasta: "Reference genome in FASTA format"
         read_group: "The read group to be included in the SAM header"
         read_two_fastq_gz: "Input gzipped FASTQ read two file to align (for paired-end data)"
@@ -43,6 +47,7 @@ workflow align {
         run_bwamem2: "Whether to run BWA-MEM2 alignment"
         run_giraffe: "Whether to run vg giraffe alignment"
         run_minimap2: "Whether to run minimap2 alignment"
+        run_dragmap: "Whether to run DRAGMAP alignment"
         ncpu: "Number of threads to use for alignment"
         modify_disk_size_gb: "Additional disk space to allocate (in GB)"
     }
@@ -59,11 +64,13 @@ workflow align {
         File reference_fasta
         ReadGroup read_group
         File? read_two_fastq_gz
+        File? dragmap_hash_table
         String output_prefix = "aligned_output"
         Boolean run_bwamem = true
         Boolean run_bwamem2 = true
         Boolean run_giraffe = true
         Boolean run_minimap2 = true
+        Boolean run_dragmap = false
         Int ncpu = 30
         Int modify_disk_size_gb = 0
     }
@@ -161,6 +168,23 @@ workflow align {
         }
     }
 
+    if (run_dragmap) {
+        call dragmap.align as dragmap_align {
+            read_one_fastq_gz,
+            read_two_fastq_gz,
+            hash_table_tar_gz = select_first([dragmap_hash_table]),
+            prefix = "~{output_prefix}_dragmap",
+            ncpu,
+            modify_disk_size_gb,
+            read_group = select_first([read_group_string.validated_read_group]),
+        }
+
+        call alignment_post.alignment_post as dragmap_post {
+            bam = dragmap_align.alignments,
+            mark_duplicates = true,
+        }
+    }
+
     output {
         File? bwamem2_bam = bwamem2_post.processed_bam
         File? bwamem2_bam_index = bwamem2_post.bam_index
@@ -170,5 +194,7 @@ workflow align {
         File? minimap2_bam_index = minimap2_post.bam_index
         File? bwa_bam = bwa_mem_post.processed_bam
         File? bwa_bam_index = bwa_mem_post.bam_index
+        File? dragmap_bam = dragmap_post.processed_bam
+        File? dragmap_bam_index = dragmap_post.bam_index
     }
 }
