@@ -12,6 +12,10 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 - `compose_str_table` task in `gatk4.wdl`
 - `happy.wdl` (`hap_py`, `som_py`) and `truvari.wdl` (`bench`) for benchmarking variant calls
 
+### Fixed
+
+- `picard.create_sequence_dictionary` now writes the dictionary with `-O` into the task directory. It previously redirected stdout and let Picard write the `.dict` next to the input FASTA, which fails on read-only input mounts and otherwise yields an empty output.
+
 ## 2026 November
 
 ### Added
