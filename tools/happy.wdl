@@ -1,6 +1,7 @@
 ## [Homepage](https://github.com/Illumina/hap.py)
 version 1.3
 
+#@ except: NamingConvention
 enum HappyEngine {
     xcmp,
     vcfeval,
@@ -30,9 +31,8 @@ task hap_py {
         confident_regions_bed: "Benchmark (confident) regions BED. Passed to `-f`. Outside these regions, query calls are not counted as FPs."
         target_regions_bed: "Optional BED to restrict the comparison to (e.g. exome capture targets). Passed to `-T`."
         stratifications_tar_gz: "Optional gzipped tarball of stratification BEDs plus a TSV index (e.g. GIAB genome-stratifications)"
-        stratifications_tsv: "Path, relative to the root of `stratifications_tar_gz`, of the stratification TSV index"
         vcfeval_template_tar_gz: "Optional gzipped tarball of an RTG SDF of the reference (from `rtg format`); used with the `vcfeval` engine"
-        prefix: "Prefix for the output files"
+        stratifications_tsv: "Path, relative to the root of `stratifications_tar_gz`, of the stratification TSV index"
         engine: {
             description: "Comparison engine. `vcfeval` (RTG Tools) is the GA4GH/GIAB-recommended engine, but it requires `rtg` on the PATH in the container.",
             choices: [
@@ -40,6 +40,7 @@ task hap_py {
                 "vcfeval",
             ],
         }
+        prefix: "Prefix for the output files"
         roc_feature: "Query INFO/FORMAT field used to compute ROC curves (passed to `--roc`)"
         threads: "Number of threads to use"
         memory_gb: "RAM to allocate for the task, in GB"

@@ -13,7 +13,7 @@ import "../../tools/vg.wdl"
 workflow dnaseq_reference {
     meta {
         name: "DNA-Seq Reference Build"
-        description: "Downloads one reference FASTA and builds every index needed by the DNA-Seq alignment and variant calling evaluation workflows from that same file"
+        description: "Builds every DNA-Seq alignment and variant calling index from one checksummed reference FASTA"
         help: "All aligners, callers and benchmarks must use the identical FASTA; building everything from one checksummed download guarantees that. Use the GRCh38 no-alt analysis set (optionally with the hs38d1 decoys), not a full assembly with ALT or patch scaffolds, which produce MAPQ 0 in duplicated regions (e.g. MHC, KIR) for aligners that are not ALT-aware. The vg index built here is a linear (variant-free) graph unless `vg_vcf_files` are supplied via nested inputs; for pangenome mapping, use a prebuilt HPRC graph whose reference path matches this FASTA."
         category: "Reference"
         outputs: {
@@ -34,17 +34,17 @@ workflow dnaseq_reference {
         reference_fa_url: "URL to retrieve the reference FASTA file from"
         reference_fa_name: "Name of output reference FASTA file"
         reference_name: "Base name used for all index outputs, e.g. `GRCh38_no_alt_plus_hs38d1`"
+        dragmap_mask_bed: "Optional BED of regions to mask in the DRAGMAP hash table"
         reference_fa_md5: "Expected md5sum of reference FASTA file"
         assembly_name: "Assembly name written to the sequence dictionary (`AS` tag)"
         species: "Species written to the sequence dictionary (`SP` tag)"
-        dragmap_mask_bed: "Optional BED of regions to mask in the DRAGMAP hash table"
-        reference_fa_disk_size_gb: "Disk size in GB to allocate for the reference FASTA download"
         build_bwa: "Build the BWA index?"
         build_bwamem2: "Build the BWA-MEM2 index?"
         build_minimap2: "Build the minimap2 index?"
         build_dragmap: "Build the DRAGMAP hash table?"
         build_str_table: "Build the GATK STR table for DRAGEN-mode HaplotypeCaller?"
         build_vg: "Build a vg giraffe index with `vg autoindex`?"
+        reference_fa_disk_size_gb: "Disk size in GB to allocate for the reference FASTA download"
     }
 
     input {

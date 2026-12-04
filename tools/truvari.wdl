@@ -8,7 +8,7 @@ task bench {
         external_help: "https://github.com/ACEnglish/truvari/wiki/bench"
         outputs: {
             summary: "JSON with TP, FP, FN, precision, recall and F1",
-            output_tar_gz: "Gzipped tarball of the full truvari output directory (tp-base, tp-comp, fp and fn VCFs plus logs)",
+            results_tar_gz: "Gzipped tarball of the full truvari output directory (tp-base, tp-comp, fp and fn VCFs plus logs)",
         }
     }
 
@@ -86,7 +86,7 @@ task bench {
 
     output {
         File summary = prefix + ".summary.json"
-        File output_tar_gz = prefix + ".tar.gz"
+        File results_tar_gz = prefix + ".tar.gz"
     }
 
     requirements {

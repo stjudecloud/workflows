@@ -39,9 +39,6 @@ workflow benchmark_variant_calls {
     parameter_meta {
         reference_fasta: "Reference genome FASTA used for all callsets and truth sets"
         reference_fasta_index: "FASTA index (.fai) for the uncompressed reference"
-        germline_callsets: "Germline small-variant callsets to score (single-sample VCFs)"
-        somatic_callsets: "Somatic SNV/indel callsets to score. List Strelka2 SNV and indel VCFs as separate entries."
-        sv_callsets: "Structural variant callsets to score (e.g. Manta `diploidSV.vcf.gz`)"
         germline_truth_vcf: "Germline small-variant truth VCF (e.g. GIAB HG002 v4.2.1 or the Q100 benchmark)"
         germline_truth_vcf_index: "Tabix index for the germline truth VCF"
         germline_truth_bed: "Benchmark regions BED for the germline truth set"
@@ -54,6 +51,9 @@ workflow benchmark_variant_calls {
         target_regions_bed: "Optional BED restricting all small-variant comparisons, e.g. exome capture targets"
         stratifications_tar_gz: "Optional gzipped tarball of stratification BEDs plus a TSV index (e.g. GIAB genome-stratifications)"
         stratifications_tsv: "Path, relative to the root of `stratifications_tar_gz`, of the stratification TSV index"
+        germline_callsets: "Germline small-variant callsets to score (single-sample VCFs)"
+        somatic_callsets: "Somatic SNV/indel callsets to score. List Strelka2 SNV and indel VCFs as separate entries."
+        sv_callsets: "Structural variant callsets to score (e.g. Manta `diploidSV.vcf.gz`)"
         run_pairwise_concordance: "Compare every pair of germline callsets with each other?"
         concordance_uses_truth_bed: "Restrict pairwise concordance to `germline_truth_bed`? If false, the comparison is genome-wide (or limited to `target_regions_bed`)."
     }
@@ -169,6 +169,6 @@ workflow benchmark_variant_calls {
         ])))
         Array[File] somatic_stats = select_first([somatic_sompy.stats, []])
         Array[File] sv_summaries = select_first([sv_truvari.summary, []])
-        Array[File] sv_outputs = select_first([sv_truvari.output_tar_gz, []])
+        Array[File] sv_outputs = select_first([sv_truvari.results_tar_gz, []])
     }
 }
