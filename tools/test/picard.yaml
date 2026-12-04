@@ -222,11 +222,21 @@ scatter_interval_list:
         - 2
 
 create_sequence_dictionary:
+  # the task exits non-zero unless the dictionary it declares contains @SQ lines,
+  # so these tests fail if the output is empty or written beside the input FASTA
   - name: works
     inputs:
       fasta:
         - reference/GRCh38.chrY_chrM.fa
+    assertions:
+      outputs:
+        dictionary:
+          - Name: GRCh38.chrY_chrM.dict
   - name: gzipped_fasta
     inputs:
       fasta:
         - reference/GRCh38.chr9_chr22.fa.gz
+    assertions:
+      outputs:
+        dictionary:
+          - Name: GRCh38.chr9_chr22.dict

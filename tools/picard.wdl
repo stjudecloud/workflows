@@ -996,6 +996,13 @@ task create_sequence_dictionary {
             ~{"--URI '" + fasta_url + "'"} \
             ~{"--SPECIES '" + species + "'"} \
             -O "~{outfile_name}"
+
+        # Picard silently writes `<reference>.dict` beside the FASTA when it is not
+        # given an output path; fail loudly unless the dictionary is here and has contigs
+        if ! grep -q "^@SQ" "~{outfile_name}"; then
+            >&2 echo "~{outfile_name} contains no @SQ lines; sequence dictionary was not written"
+            exit 1
+        fi
     >>>
 
     output {
