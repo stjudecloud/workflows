@@ -27,3 +27,8 @@ source_hash = "94cb5879b286d8711d29482d577260c8a983f793f2766fc9c285885177b934f1"
 rule = "FlaggedComment"
 path = "tools/star.wdl"
 source_hash = "94cb5879b286d8711d29482d577260c8a983f793f2766fc9c285885177b934f1"
+
+[[diagnostic]]
+rule = "StructOverMap"
+path = "workflows/rnaseq/rnaseq-core.wdl"
+source_hash = "2ac93e02570af815c8b2e05c1bfd88369627ac3fa64bf6c55629e4b6217539f1"
