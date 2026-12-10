@@ -8,7 +8,7 @@ workflow sra_to_fastqs {
     meta {
         name: "SRA to FASTQs"
         description: "Downloads one or more SRA runs and converts them to gzipped FASTQs, optionally concatenating them and dumping aligned runs to BAM"
-        help: "Each run's metadata is retrieved first, so disks are sized from the remote file size and mixed Paired-End and Single-End runs are rejected before downloading when `concatenate = true`."
+        help: "Each run's metadata is retrieved first, so disks are sized from the remote file size and mixed Paired-End and Single-End runs are flagged with a warning before downloading when `concatenate = true`. The layout of the FASTQs actually written decides whether concatenation proceeds."
         category: "Utility"
         outputs: {
             read1s: "Array of FASTQ files corresponding to either 1st reads (Paired-End runs) or all reads (Single-End runs)",
@@ -52,16 +52,19 @@ workflow sra_to_fastqs {
         }
     }
 
-    call parse_input {
+    # Advisory only: `sra_metadata.paired_end` is false when `READ_TYPE` is
+    # unreadable, so a mismatch here may not be real
+    call parse_input as check_metadata_layouts {
         paired_end = sra_metadata.paired_end,
         concatenate,
+        warn_only = true,
     }
 
     scatter (i in range(length(accessions))) {
         Boolean bam_wanted = dump_bam && sra_metadata.aligned[i]
 
         if (!bam_wanted) {
-            call sra.download_fastq after parse_input {
+            call sra.download_fastq {
                 accession = accessions[i],
                 sra_size_gb = sra_metadata.sra_size_gb[i],
                 ngc,
@@ -70,7 +73,7 @@ workflow sra_to_fastqs {
         }
 
         if (bam_wanted) {
-            call sra.prefetch after parse_input {
+            call sra.prefetch {
                 accession = accessions[i],
                 sra_size_gb = sra_metadata.sra_size_gb[i],
                 ngc,
@@ -158,11 +161,13 @@ task parse_input {
     parameter_meta {
         paired_end: "Is each run Paired-End (true) or Single-End (false)? From `sra_metadata`, or from the FASTQs written."
         concatenate: "Will the per-run FASTQs be concatenated? If so, every run must share the same layout."
+        warn_only: "Print a warning instead of failing when the runs' layouts differ?"
     }
 
     input {
         Array[Boolean] paired_end
         Boolean concatenate
+        Boolean warn_only = false
     }
 
     command <<<
@@ -171,9 +176,15 @@ task parse_input {
         if ~{concatenate}; then
             n_layouts=$(printf '%s\n' ~{sep(" ", paired_end)} | sort -u | wc -l)
             if [ "$n_layouts" -gt 1 ]; then
-                >&2 echo "Cannot concatenate a mix of Paired-End and Single-End runs"
-                >&2 echo "Paired-End status of each run: ~{sep(", ", paired_end)}"
-                exit 1
+                if ~{warn_only}; then
+                    >&2 echo "WARNING: run metadata suggests a mix of Paired-End and Single-End runs"
+                    >&2 echo "Paired-End status of each run: ~{sep(", ", paired_end)}"
+                    >&2 echo "Concatenation is checked again against the FASTQs written"
+                else
+                    >&2 echo "Cannot concatenate a mix of Paired-End and Single-End runs"
+                    >&2 echo "Paired-End status of each run: ~{sep(", ", paired_end)}"
+                    exit 1
+                fi
             fi
         fi
     >>>
