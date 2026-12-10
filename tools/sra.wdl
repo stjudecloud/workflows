@@ -10,7 +10,7 @@ task sra_metadata {
             sra_size_gb: "Size of the remote SRA file in GB (10^9 bytes)",
             spots: "Number of spots in the run",
             bases: "Number of bases in the run",
-            paired_end: "Does the run contain two biological reads per spot (true) or one (false)?",
+            paired_end: "Does the run contain exactly two biological reads per spot? False if `READ_TYPE` is unreadable (with a warning).",
             aligned: "Does the run contain alignments (a `PRIMARY_ALIGNMENT` table)?",
             platform: "Sequencing platform of the run (e.g. `ILLUMINA`, `OXFORD_NANOPORE`)",
             info: "Raw output of `vdb-dump --info`. Has the name `~{accession}.info.txt`.",
@@ -52,7 +52,14 @@ task sra_metadata {
         n_bio=$( (vdb-dump -R 1 -C READ_TYPE -f csv ~{"--ngc '" + ngc + "'"} \
             "~{accession}" 2>/dev/null || true) \
             | awk '{ n += gsub(/BIOLOGICAL/, "") } END { print n + 0 }')
-        if [ "$n_bio" -ge 2 ]; then
+        if [ "$n_bio" -eq 0 ]; then
+            >&2 echo "WARNING: could not read READ_TYPE for ~{accession};"
+            >&2 echo "reporting it as Single-End, which may be wrong"
+        elif [ "$n_bio" -gt 2 ]; then
+            >&2 echo "WARNING: ~{accession} has $n_bio biological reads per spot;"
+            >&2 echo "the FASTQ tasks only support one or two"
+        fi
+        if [ "$n_bio" -eq 2 ]; then
             echo true > paired_end.txt
         else
             echo false > paired_end.txt
@@ -90,7 +97,7 @@ task sra_metadata {
         memory: "4 GB"
         disks: "10 GB"
         container: "ghcr.io/stjudecloud/sra-tools:3.4.1-0"
-        maxRetries: 5
+        maxRetries: 3
     }
 }
 
@@ -151,14 +158,15 @@ task prefetch {
         memory: "4 GB"
         disks: "~{disk_size_gb} GB"
         container: "ghcr.io/stjudecloud/sra-tools:3.4.1-0"
-        maxRetries: 5
+        maxRetries: 2
     }
 }
 
 task fasterq_dump {
     meta {
         description: "Converts an SRA file to gzipped FASTQ(s) with `fasterq-dump`"
-        help: "Reads are split with `--split-3`: Paired-End runs produce `R1` and `R2` FASTQs, plus a singleton FASTQ for any reads whose mate is missing. Single-End runs produce a single FASTQ. An exit-code of `42` indicates that no reads were present in the output FASTQs."
+        help: "Reads are split with `--split-3`: Paired-End runs produce `R1` and `R2` FASTQs, plus a singleton FASTQ for any reads whose mate is missing. Single-End runs produce a single FASTQ. An exit-code of `42` indicates that no reads were present in the output FASTQs. An exit-code of `43` indicates that the run has more than two reads per spot, or that only one of a pair of read files was written."
+        warning: "Reference sequences that are not embedded in an aligned SRA file are fetched from NCBI, so this task may require network access."
         outputs: {
             read_one_fastq_gz: "Gzipped FASTQ file with 1st reads in pair. Only generated for Paired-End runs. Has the name `~{prefix}.R1.fastq.gz`.",
             read_two_fastq_gz: "Gzipped FASTQ file with 2nd reads in pair. Only generated for Paired-End runs. Has the name `~{prefix}.R2.fastq.gz`.",
@@ -213,7 +221,21 @@ task fasterq_dump {
             "~{sra}"
         rm -rf fasterq_tmp
 
-        if [ -f "~{prefix}_1.fastq" ]; then
+        # `--split-3` writes `_1`/`_2` for paired reads, a plain `<prefix>.fastq` for
+        # unpaired reads, and `_3` onward for spots with more than two reads
+        shopt -s nullglob
+        extra_reads=("~{prefix}"_[3-9].fastq "~{prefix}"_[1-9][0-9].fastq)
+        if [ ${#extra_reads[@]} -gt 0 ]; then
+            >&2 echo "Spots contain more than two reads: ${extra_reads[*]}"
+            >&2 echo "Runs with more than two reads per spot are not supported."
+            >&2 echo "If 'include_technical' is true, try again with it set to false."
+            exit 43
+        fi
+        if [ -f "~{prefix}_1.fastq" ] || [ -f "~{prefix}_2.fastq" ]; then
+            if [ ! -f "~{prefix}_1.fastq" ] || [ ! -f "~{prefix}_2.fastq" ]; then
+                >&2 echo "fasterq-dump wrote only one of the two paired read files"
+                exit 43
+            fi
             mv "~{prefix}_1.fastq" "~{prefix}.R1.fastq"
             mv "~{prefix}_2.fastq" "~{prefix}.R2.fastq"
             if [ -f "~{prefix}.fastq" ]; then
@@ -225,7 +247,6 @@ task fasterq_dump {
             fi
         fi
 
-        shopt -s nullglob
         fastqs=("~{prefix}"*.fastq)
         if [ ${#fastqs[@]} -eq 0 ]; then
             >&2 echo "No reads are in any output FASTQ"
@@ -247,14 +268,14 @@ task fasterq_dump {
         memory: "4 GB"
         disks: "~{disk_size_gb} GB"
         container: "ghcr.io/stjudecloud/sra-tools:3.4.1-0"
-        maxRetries: 1
+        maxRetries: 2
     }
 }
 
 task download_fastq {
     meta {
         description: "Downloads an SRA run with `prefetch` and converts it to gzipped FASTQ(s) with `fasterq-dump`"
-        help: "Combines the `prefetch` and `fasterq_dump` tasks so the SRA file never leaves the task; it is deleted as soon as conversion finishes. Reads are split with `--split-3`: Paired-End runs produce `R1` and `R2` FASTQs, plus a singleton FASTQ for any reads whose mate is missing. Single-End runs produce a single FASTQ. An exit-code of `42` indicates that no reads were present in the output FASTQs."
+        help: "Combines the `prefetch` and `fasterq_dump` tasks so the SRA file never leaves the task; it is deleted as soon as conversion finishes. Reads are split with `--split-3`: Paired-End runs produce `R1` and `R2` FASTQs, plus a singleton FASTQ for any reads whose mate is missing. Single-End runs produce a single FASTQ. An exit-code of `42` indicates that no reads were present in the output FASTQs. An exit-code of `43` indicates that the run has more than two reads per spot, or that only one of a pair of read files was written."
         warning: "This task requires network access to NCBI and is prone to failure due to network issues."
         outputs: {
             read_one_fastq_gz: "Gzipped FASTQ file with 1st reads in pair. Only generated for Paired-End runs. Has the name `~{prefix}.R1.fastq.gz`.",
@@ -328,7 +349,21 @@ task download_fastq {
             "$sra_file"
         rm -rf fasterq_tmp sra_download
 
-        if [ -f "~{prefix}_1.fastq" ]; then
+        # `--split-3` writes `_1`/`_2` for paired reads, a plain `<prefix>.fastq` for
+        # unpaired reads, and `_3` onward for spots with more than two reads
+        shopt -s nullglob
+        extra_reads=("~{prefix}"_[3-9].fastq "~{prefix}"_[1-9][0-9].fastq)
+        if [ ${#extra_reads[@]} -gt 0 ]; then
+            >&2 echo "Spots contain more than two reads: ${extra_reads[*]}"
+            >&2 echo "Runs with more than two reads per spot are not supported."
+            >&2 echo "If 'include_technical' is true, try again with it set to false."
+            exit 43
+        fi
+        if [ -f "~{prefix}_1.fastq" ] || [ -f "~{prefix}_2.fastq" ]; then
+            if [ ! -f "~{prefix}_1.fastq" ] || [ ! -f "~{prefix}_2.fastq" ]; then
+                >&2 echo "fasterq-dump wrote only one of the two paired read files"
+                exit 43
+            fi
             mv "~{prefix}_1.fastq" "~{prefix}.R1.fastq"
             mv "~{prefix}_2.fastq" "~{prefix}.R2.fastq"
             if [ -f "~{prefix}.fastq" ]; then
@@ -340,7 +375,6 @@ task download_fastq {
             fi
         fi
 
-        shopt -s nullglob
         fastqs=("~{prefix}"*.fastq)
         if [ ${#fastqs[@]} -eq 0 ]; then
             >&2 echo "No reads are in any output FASTQ"
@@ -362,7 +396,7 @@ task download_fastq {
         memory: "4 GB"
         disks: "~{disk_size_gb} GB"
         container: "ghcr.io/stjudecloud/sra-tools:3.4.1-0"
-        maxRetries: 5
+        maxRetries: 2
     }
 }
 
@@ -370,6 +404,7 @@ task sam_dump {
     meta {
         description: "Converts an aligned SRA file to a coordinate-sorted BAM (or gzipped SAM) with `sam-dump`"
         help: "The original header of the submitted alignments is retained when available. Reference sequences that are not embedded in the SRA file are fetched from NCBI as needed. The task fails if the SRA file contains no alignments, unless `include_unaligned` is true."
+        warning: "Reference sequences that are not embedded in an aligned SRA file are fetched from NCBI, so this task may require network access."
         outputs: {
             bam: "Coordinate-sorted BAM. Only generated if `output_sam` is false. Has the name `~{prefix}.bam`.",
             bam_index: "BAM index file corresponding to `bam`. Only generated if `output_sam` is false. Has the name `~{prefix}.bam.bai`.",
@@ -435,12 +470,16 @@ task sam_dump {
         else
             # -1 because samtools uses one more core than `--threads` specifies
             samtools_cores=$(( n_cores > 1 ? n_cores - 1 : 1 ))
+            # `samtools sort -m` is per thread, so split 75% of the task's memory
+            # across every sorting thread to stay within the allocation
+            sort_mem_mb=$(( ~{memory_gb} * 1024 * 3 / 4 / (samtools_cores + 1) ))
             sam-dump \
                 ~{if include_unaligned then "--unaligned" else ""} \
                 ~{"--ngc '" + ngc + "'"} \
                 "~{sra}" \
                 | samtools sort \
                     --threads "$samtools_cores" \
+                    -m "${sort_mem_mb}M" \
                     -T sort_tmp \
                     -o "~{prefix}.bam" \
                     -
@@ -459,6 +498,6 @@ task sam_dump {
         memory: "~{memory_gb} GB"
         disks: "~{disk_size_gb} GB"
         container: "ghcr.io/stjudecloud/sra-tools:3.4.1-0"
-        maxRetries: 1
+        maxRetries: 2
     }
 }

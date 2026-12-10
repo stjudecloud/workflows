@@ -103,21 +103,30 @@ workflow sra_to_fastqs {
             then download_fastq.singleton_reads_fastq_gz
             else fasterq_dump.singleton_reads_fastq_gz
 
+        Boolean output_paired_end = defined(read_two)
+
         call fq.fqlint {
             read_one_fastq = read_one,
             read_two_fastq = read_two,
         }
     }
 
-    Boolean paired_end = sra_metadata.paired_end[0]
+    # The metadata layout can be wrong (e.g. unreadable `READ_TYPE`), so check
+    # the layout of the FASTQs that were actually written before concatenating
+    call parse_input as check_output_layouts {
+        paired_end = output_paired_end,
+        concatenate,
+    }
+
+    Boolean paired_end = output_paired_end[0]
 
     if (concatenate) {
-        call util.concatenate_fastqs as concatenate_read1s after fqlint {
+        call util.concatenate_fastqs as concatenate_read1s after fqlint after check_output_layouts {
             fastqs = read_one,
             outfile_name = prefix + (if paired_end then ".R1.fastq.gz" else ".fastq.gz"),
         }
         if (paired_end) {
-            call util.concatenate_fastqs as concatenate_read2s after fqlint {
+            call util.concatenate_fastqs as concatenate_read2s after fqlint after check_output_layouts {
                 fastqs = select_all(read_two),
                 outfile_name = prefix + ".R2.fastq.gz",
             }
@@ -147,7 +156,7 @@ task parse_input {
     }
 
     parameter_meta {
-        paired_end: "Is each run Paired-End (true) or Single-End (false)? As reported by the `sra_metadata` task."
+        paired_end: "Is each run Paired-End (true) or Single-End (false)? From `sra_metadata`, or from the FASTQs written."
         concatenate: "Will the per-run FASTQs be concatenated? If so, every run must share the same layout."
     }
 
