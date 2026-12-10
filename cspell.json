@@ -44,6 +44,7 @@
         "bgzipped",
         // tools & programs
         "samtools",
+        "libdeflate",
         "fasterq",
         "pigz",
         "unpigz",
@@ -318,6 +319,7 @@
         // HPC / infra
         "pipefail",
         "gsub",
+        "esac",
         "nullglob",
         "shopt",
         "bjobs",

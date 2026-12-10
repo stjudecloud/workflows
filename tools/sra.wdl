@@ -11,6 +11,7 @@ task sra_metadata {
             spots: "Number of spots in the run",
             bases: "Number of bases in the run",
             paired_end: "Does the run contain exactly two biological reads per spot? False if `READ_TYPE` is unreadable (with a warning).",
+            biological_reads_per_spot: "Number of biological reads in the first spot of the run. `0` if `READ_TYPE` is unreadable.",
             aligned: "Does the run contain alignments (a `PRIMARY_ALIGNMENT` table)?",
             platform: "Sequencing platform of the run (e.g. `ILLUMINA`, `OXFORD_NANOPORE`)",
             info: "Raw output of `vdb-dump --info`. Has the name `~{accession}.info.txt`.",
@@ -56,9 +57,10 @@ task sra_metadata {
             >&2 echo "WARNING: could not read READ_TYPE for ~{accession};"
             >&2 echo "reporting it as Single-End, which may be wrong"
         elif [ "$n_bio" -gt 2 ]; then
-            >&2 echo "WARNING: ~{accession} has $n_bio biological reads per spot;"
-            >&2 echo "the FASTQ tasks only support one or two"
+            >&2 echo "NOTE: ~{accession} has $n_bio biological reads per spot;"
+            >&2 echo "the FASTQ tasks will output them as 'multi_read_fastqs_gz'"
         fi
+        echo "$n_bio" > biological_reads_per_spot.txt
         if [ "$n_bio" -eq 2 ]; then
             echo true > paired_end.txt
         else
@@ -87,6 +89,7 @@ task sra_metadata {
         Int spots = read_int("spots.txt")
         Int bases = read_int("bases.txt")
         Boolean paired_end = read_boolean("paired_end.txt")
+        Int biological_reads_per_spot = read_int("biological_reads_per_spot.txt")
         Boolean aligned = read_boolean("aligned.txt")
         String platform = read_string("platform.txt")
         File info = accession + ".info.txt"
@@ -165,13 +168,14 @@ task prefetch {
 task fasterq_dump {
     meta {
         description: "Converts an SRA file to gzipped FASTQ(s) with `fasterq-dump`"
-        help: "Reads are split with `--split-3`: Paired-End runs produce `R1` and `R2` FASTQs, plus a singleton FASTQ for any reads whose mate is missing. Single-End runs produce a single FASTQ. An exit-code of `42` indicates that no reads were present in the output FASTQs. An exit-code of `43` indicates that the run has more than two reads per spot, or that only one of a pair of read files was written."
+        help: "Reads are split with `--split-3`: Paired-End runs produce `R1` and `R2` FASTQs, plus a singleton FASTQ for any reads whose mate is missing. Single-End runs produce a single FASTQ. An exit-code of `42` indicates that no reads were present in the output FASTQs. Spots with more than two reads (e.g. with `include_technical`) produce one FASTQ per read, in spot order, in `multi_read_fastqs_gz` instead of `R1`/`R2`. An exit-code of `43` indicates that `fasterq-dump` wrote an incomplete set of numbered read files."
         warning: "Reference sequences that are not embedded in an aligned SRA file are fetched from NCBI, so this task may require network access."
         outputs: {
             read_one_fastq_gz: "Gzipped FASTQ file with 1st reads in pair. Only generated for Paired-End runs. Has the name `~{prefix}.R1.fastq.gz`.",
             read_two_fastq_gz: "Gzipped FASTQ file with 2nd reads in pair. Only generated for Paired-End runs. Has the name `~{prefix}.R2.fastq.gz`.",
-            singleton_reads_fastq_gz: "Paired-End reads whose mate is missing. Only generated if any exist and `output_singletons`. Has the name `~{prefix}.singleton.fastq.gz`.",
+            singleton_reads_fastq_gz: "Reads from spots missing a mate or other reads. Only generated if any exist and `output_singletons`. Named `~{prefix}.singleton.fastq.gz`.",
             single_end_reads_fastq_gz: "Gzipped FASTQ containing all reads. Only generated for Single-End runs. Has the name `~{prefix}.fastq.gz`.",
+            multi_read_fastqs_gz: "One gzipped FASTQ per read, in spot order, for runs with more than two reads per spot. Named `~{prefix}.read_<N>.fastq.gz`.",
         }
     }
 
@@ -181,6 +185,7 @@ task fasterq_dump {
         prefix: "Prefix for the FASTQ files. The extensions `[,.R1,.R2,.singleton].fastq.gz` will be added."
         include_technical: {
             description: "Include technical reads (e.g. barcodes and adapters) in the output?",
+            help: "Each technical read adds a read to every spot, so runs with technical reads are output in `multi_read_fastqs_gz` rather than `R1`/`R2`.",
             tool_default: false,
         }
         output_singletons: "Output reads of Paired-End runs whose mate is missing as their own FASTQ (true) or discard them (false)?"
@@ -221,29 +226,40 @@ task fasterq_dump {
             "~{sra}"
         rm -rf fasterq_tmp
 
-        # `--split-3` writes `_1`/`_2` for paired reads, a plain `<prefix>.fastq` for
-        # unpaired reads, and `_3` onward for spots with more than two reads
+        # `--split-3` writes `_1`/`_2` for paired reads and a plain `<prefix>.fastq`
+        # for unpaired reads. Spots with more than two reads (e.g. when technical
+        # reads are included) produce `_1` through `_N`; keep all of them in spot
+        # order, listed in `multi_read_fastqs.txt`.
         shopt -s nullglob
-        extra_reads=("~{prefix}"_[3-9].fastq "~{prefix}"_[1-9][0-9].fastq)
-        if [ ${#extra_reads[@]} -gt 0 ]; then
-            >&2 echo "Spots contain more than two reads: ${extra_reads[*]}"
-            >&2 echo "Runs with more than two reads per spot are not supported."
-            >&2 echo "If 'include_technical' is true, try again with it set to false."
-            exit 43
-        fi
-        if [ -f "~{prefix}_1.fastq" ] || [ -f "~{prefix}_2.fastq" ]; then
+        : > multi_read_fastqs.txt
+        numbered_reads=false
+        if [ -f "~{prefix}_3.fastq" ]; then
+            numbered_reads=true
+            n=1
+            while [ -f "~{prefix}_${n}.fastq" ]; do
+                mv "~{prefix}_${n}.fastq" "~{prefix}.read_${n}.fastq"
+                echo "~{prefix}.read_${n}.fastq.gz" >> multi_read_fastqs.txt
+                n=$(( n + 1 ))
+            done
+            leftover=("~{prefix}"_[0-9]*.fastq)
+            if [ ${#leftover[@]} -gt 0 ]; then
+                >&2 echo "fasterq-dump skipped a read number: ${leftover[*]}"
+                exit 43
+            fi
+        elif [ -f "~{prefix}_1.fastq" ] || [ -f "~{prefix}_2.fastq" ]; then
+            numbered_reads=true
             if [ ! -f "~{prefix}_1.fastq" ] || [ ! -f "~{prefix}_2.fastq" ]; then
                 >&2 echo "fasterq-dump wrote only one of the two paired read files"
                 exit 43
             fi
             mv "~{prefix}_1.fastq" "~{prefix}.R1.fastq"
             mv "~{prefix}_2.fastq" "~{prefix}.R2.fastq"
-            if [ -f "~{prefix}.fastq" ]; then
-                if ~{output_singletons}; then
-                    mv "~{prefix}.fastq" "~{prefix}.singleton.fastq"
-                else
-                    rm "~{prefix}.fastq"
-                fi
+        fi
+        if "$numbered_reads" && [ -f "~{prefix}.fastq" ]; then
+            if ~{output_singletons}; then
+                mv "~{prefix}.fastq" "~{prefix}.singleton.fastq"
+            else
+                rm "~{prefix}.fastq"
             fi
         fi
 
@@ -261,6 +277,7 @@ task fasterq_dump {
         File? read_two_fastq_gz = prefix + ".R2.fastq.gz"
         File? singleton_reads_fastq_gz = prefix + ".singleton.fastq.gz"
         File? single_end_reads_fastq_gz = prefix + ".fastq.gz"
+        Array[File] multi_read_fastqs_gz = read_lines("multi_read_fastqs.txt")
     }
 
     requirements {
@@ -275,13 +292,14 @@ task fasterq_dump {
 task download_fastq {
     meta {
         description: "Downloads an SRA run with `prefetch` and converts it to gzipped FASTQ(s) with `fasterq-dump`"
-        help: "Combines the `prefetch` and `fasterq_dump` tasks so the SRA file never leaves the task; it is deleted as soon as conversion finishes. Reads are split with `--split-3`: Paired-End runs produce `R1` and `R2` FASTQs, plus a singleton FASTQ for any reads whose mate is missing. Single-End runs produce a single FASTQ. An exit-code of `42` indicates that no reads were present in the output FASTQs. An exit-code of `43` indicates that the run has more than two reads per spot, or that only one of a pair of read files was written."
+        help: "Combines the `prefetch` and `fasterq_dump` tasks so the SRA file never leaves the task; it is deleted as soon as conversion finishes. Reads are split with `--split-3`: Paired-End runs produce `R1` and `R2` FASTQs, plus a singleton FASTQ for any reads whose mate is missing. Single-End runs produce a single FASTQ. An exit-code of `42` indicates that no reads were present in the output FASTQs. Spots with more than two reads (e.g. with `include_technical`) produce one FASTQ per read, in spot order, in `multi_read_fastqs_gz` instead of `R1`/`R2`. An exit-code of `43` indicates that `fasterq-dump` wrote an incomplete set of numbered read files."
         warning: "This task requires network access to NCBI and is prone to failure due to network issues."
         outputs: {
             read_one_fastq_gz: "Gzipped FASTQ file with 1st reads in pair. Only generated for Paired-End runs. Has the name `~{prefix}.R1.fastq.gz`.",
             read_two_fastq_gz: "Gzipped FASTQ file with 2nd reads in pair. Only generated for Paired-End runs. Has the name `~{prefix}.R2.fastq.gz`.",
-            singleton_reads_fastq_gz: "Paired-End reads whose mate is missing. Only generated if any exist and `output_singletons`. Has the name `~{prefix}.singleton.fastq.gz`.",
+            singleton_reads_fastq_gz: "Reads from spots missing a mate or other reads. Only generated if any exist and `output_singletons`. Named `~{prefix}.singleton.fastq.gz`.",
             single_end_reads_fastq_gz: "Gzipped FASTQ containing all reads. Only generated for Single-End runs. Has the name `~{prefix}.fastq.gz`.",
+            multi_read_fastqs_gz: "One gzipped FASTQ per read, in spot order, for runs with more than two reads per spot. Named `~{prefix}.read_<N>.fastq.gz`.",
         }
     }
 
@@ -295,6 +313,7 @@ task download_fastq {
         prefix: "Prefix for the FASTQ files. The extensions `[,.R1,.R2,.singleton].fastq.gz` will be added."
         include_technical: {
             description: "Include technical reads (e.g. barcodes and adapters) in the output?",
+            help: "Each technical read adds a read to every spot, so runs with technical reads are output in `multi_read_fastqs_gz` rather than `R1`/`R2`.",
             tool_default: false,
         }
         output_singletons: "Output reads of Paired-End runs whose mate is missing as their own FASTQ (true) or discard them (false)?"
@@ -349,29 +368,40 @@ task download_fastq {
             "$sra_file"
         rm -rf fasterq_tmp sra_download
 
-        # `--split-3` writes `_1`/`_2` for paired reads, a plain `<prefix>.fastq` for
-        # unpaired reads, and `_3` onward for spots with more than two reads
+        # `--split-3` writes `_1`/`_2` for paired reads and a plain `<prefix>.fastq`
+        # for unpaired reads. Spots with more than two reads (e.g. when technical
+        # reads are included) produce `_1` through `_N`; keep all of them in spot
+        # order, listed in `multi_read_fastqs.txt`.
         shopt -s nullglob
-        extra_reads=("~{prefix}"_[3-9].fastq "~{prefix}"_[1-9][0-9].fastq)
-        if [ ${#extra_reads[@]} -gt 0 ]; then
-            >&2 echo "Spots contain more than two reads: ${extra_reads[*]}"
-            >&2 echo "Runs with more than two reads per spot are not supported."
-            >&2 echo "If 'include_technical' is true, try again with it set to false."
-            exit 43
-        fi
-        if [ -f "~{prefix}_1.fastq" ] || [ -f "~{prefix}_2.fastq" ]; then
+        : > multi_read_fastqs.txt
+        numbered_reads=false
+        if [ -f "~{prefix}_3.fastq" ]; then
+            numbered_reads=true
+            n=1
+            while [ -f "~{prefix}_${n}.fastq" ]; do
+                mv "~{prefix}_${n}.fastq" "~{prefix}.read_${n}.fastq"
+                echo "~{prefix}.read_${n}.fastq.gz" >> multi_read_fastqs.txt
+                n=$(( n + 1 ))
+            done
+            leftover=("~{prefix}"_[0-9]*.fastq)
+            if [ ${#leftover[@]} -gt 0 ]; then
+                >&2 echo "fasterq-dump skipped a read number: ${leftover[*]}"
+                exit 43
+            fi
+        elif [ -f "~{prefix}_1.fastq" ] || [ -f "~{prefix}_2.fastq" ]; then
+            numbered_reads=true
             if [ ! -f "~{prefix}_1.fastq" ] || [ ! -f "~{prefix}_2.fastq" ]; then
                 >&2 echo "fasterq-dump wrote only one of the two paired read files"
                 exit 43
             fi
             mv "~{prefix}_1.fastq" "~{prefix}.R1.fastq"
             mv "~{prefix}_2.fastq" "~{prefix}.R2.fastq"
-            if [ -f "~{prefix}.fastq" ]; then
-                if ~{output_singletons}; then
-                    mv "~{prefix}.fastq" "~{prefix}.singleton.fastq"
-                else
-                    rm "~{prefix}.fastq"
-                fi
+        fi
+        if "$numbered_reads" && [ -f "~{prefix}.fastq" ]; then
+            if ~{output_singletons}; then
+                mv "~{prefix}.fastq" "~{prefix}.singleton.fastq"
+            else
+                rm "~{prefix}.fastq"
             fi
         fi
 
@@ -389,6 +419,7 @@ task download_fastq {
         File? read_two_fastq_gz = prefix + ".R2.fastq.gz"
         File? singleton_reads_fastq_gz = prefix + ".singleton.fastq.gz"
         File? single_end_reads_fastq_gz = prefix + ".fastq.gz"
+        Array[File] multi_read_fastqs_gz = read_lines("multi_read_fastqs.txt")
     }
 
     requirements {

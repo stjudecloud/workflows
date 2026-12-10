@@ -11,9 +11,10 @@ workflow sra_to_fastqs {
         help: "Each run's metadata is retrieved first, so disks are sized from the remote file size and mixed Paired-End and Single-End runs are flagged with a warning before downloading when `concatenate = true`. The layout of the FASTQs actually written decides whether concatenation proceeds."
         category: "Utility"
         outputs: {
-            read1s: "Array of FASTQ files corresponding to either 1st reads (Paired-End runs) or all reads (Single-End runs)",
-            read2s: "Array of FASTQ files corresponding to 2nd reads (Paired-End runs)",
-            singletons: "Array of FASTQ files containing reads of Paired-End runs whose mate is missing. Never concatenated.",
+            read1s: "FASTQs of 1st reads (Paired-End runs) or all reads (Single-End runs). Excludes runs listed in `multi_read_fastqs`.",
+            read2s: "Array of FASTQ files corresponding to 2nd reads (Paired-End runs), index-aligned with `read1s`",
+            singletons: "Array of FASTQ files, one per run, of reads from spots missing a mate or other reads. Never concatenated.",
+            multi_read_fastqs: "Per run, one FASTQ per read in spot order for runs with more than two reads per spot (empty for other runs). Never concatenated.",
             bams: "Array of coordinate-sorted BAMs, one per aligned run. Only generated if `dump_bam = true`.",
             bam_indexes: "Array of BAM index files corresponding to `bams`",
             metadata: "Array of `vdb-dump --info` reports, one per run",
@@ -92,13 +93,18 @@ workflow sra_to_fastqs {
             }
         }
 
+        Array[File] run_multi_read_fastqs = flatten(select_all([
+            download_fastq.multi_read_fastqs_gz,
+            fasterq_dump.multi_read_fastqs_gz,
+        ]))
+        Boolean multi_read = length(run_multi_read_fastqs) > 0
+
         Array[File] read_one_candidates = select_all([
             download_fastq.read_one_fastq_gz,
             fasterq_dump.read_one_fastq_gz,
             download_fastq.single_end_reads_fastq_gz,
             fasterq_dump.single_end_reads_fastq_gz,
         ])
-        File read_one = read_one_candidates[0]
         File? read_two = if defined(download_fastq.read_two_fastq_gz)
             then download_fastq.read_two_fastq_gz
             else fasterq_dump.read_two_fastq_gz
@@ -108,10 +114,23 @@ workflow sra_to_fastqs {
 
         Boolean output_paired_end = defined(read_two)
 
-        call fq.fqlint {
-            read_one_fastq = read_one,
-            read_two_fastq = read_two,
+        # `fqlint` and the `read1s`/`read2s` outputs handle one or two reads per
+        # spot; runs with more are only output in `multi_read_fastqs`
+        if (!multi_read) {
+            File read_one = read_one_candidates[0]
+
+            call fq.fqlint {
+                read_one_fastq = read_one,
+                read_two_fastq = read_two,
+            }
+
+            Pair[File, File?] standard_reads = (read_one, read_two)
         }
+    }
+
+    scatter (reads in select_all(standard_reads)) {
+        File standard_read_one = reads.left
+        File? standard_read_two = reads.right
     }
 
     # The metadata layout can be wrong (e.g. unreadable `READ_TYPE`), so check
@@ -119,18 +138,19 @@ workflow sra_to_fastqs {
     call parse_input as check_output_layouts {
         paired_end = output_paired_end,
         concatenate,
+        multi_read,
     }
 
     Boolean paired_end = output_paired_end[0]
 
     if (concatenate) {
         call util.concatenate_fastqs as concatenate_read1s after fqlint after check_output_layouts {
-            fastqs = read_one,
+            fastqs = standard_read_one,
             outfile_name = prefix + (if paired_end then ".R1.fastq.gz" else ".fastq.gz"),
         }
         if (paired_end) {
             call util.concatenate_fastqs as concatenate_read2s after fqlint after check_output_layouts {
-                fastqs = select_all(read_two),
+                fastqs = select_all(standard_read_two),
                 outfile_name = prefix + ".R2.fastq.gz",
             }
         }
@@ -141,11 +161,12 @@ workflow sra_to_fastqs {
             then select_all([
                 concatenate_read1s.concatenated_fastq,
             ])
-            else read_one
+            else standard_read_one
         Array[File?] read2s = if concatenate
             then [concatenate_read2s.concatenated_fastq]
-            else read_two
+            else standard_read_two
         Array[File?] singletons = singleton
+        Array[Array[File]] multi_read_fastqs = run_multi_read_fastqs
         Array[File?] bams = sam_dump.bam
         Array[File?] bam_indexes = sam_dump.bam_index
         Array[File] metadata = sra_metadata.info
@@ -161,17 +182,29 @@ task parse_input {
     parameter_meta {
         paired_end: "Is each run Paired-End (true) or Single-End (false)? From `sra_metadata`, or from the FASTQs written."
         concatenate: "Will the per-run FASTQs be concatenated? If so, every run must share the same layout."
+        multi_read: "Does each run have more than two reads per spot? Such runs cannot be concatenated."
         warn_only: "Print a warning instead of failing when the runs' layouts differ?"
     }
 
     input {
         Array[Boolean] paired_end
         Boolean concatenate
+        Array[Boolean] multi_read = []
         Boolean warn_only = false
     }
 
     command <<<
         set -euo pipefail
+
+        if ~{concatenate}; then
+            case " ~{sep(" ", multi_read)} " in
+                *" true "*)
+                    >&2 echo "Cannot concatenate runs with more than two reads per spot"
+                    >&2 echo "Multi-read status of each run: ~{sep(", ", multi_read)}"
+                    exit 1
+                    ;;
+            esac
+        fi
 
         if ~{concatenate}; then
             n_layouts=$(printf '%s\n' ~{sep(" ", paired_end)} | sort -u | wc -l)
