@@ -1,0 +1,52 @@
+bench:
+  - name: self_comparison
+    inputs:
+      $reference:
+        reference_fasta:
+          - reference/GRCh38.chrY_chrM.fa
+        reference_fasta_index:
+          - reference/GRCh38.chrY_chrM.fa.fai
+      base_vcf:
+        - vcfs/test.chrY.sv.vcf.gz
+      base_vcf_index:
+        - vcfs/test.chrY.sv.vcf.gz.tbi
+      comp_vcf:
+        - vcfs/test.chrY.sv.vcf.gz
+      comp_vcf_index:
+        - vcfs/test.chrY.sv.vcf.gz.tbi
+      pct_seq:
+        - 0.7
+      memory_gb:
+        - 4
+    assertions:
+      outputs:
+        summary:
+          - Name: test.chrY.sv.truvari.summary.json
+  - name: refine_split_deletion
+    inputs:
+      $reference:
+        reference_fasta:
+          - reference/GRCh38.chrY_chrM.fa
+        reference_fasta_index:
+          - reference/GRCh38.chrY_chrM.fa.fai
+      base_vcf:
+        - vcfs/test.chrY.sv.vcf.gz
+      base_vcf_index:
+        - vcfs/test.chrY.sv.vcf.gz.tbi
+      comp_vcf:
+        - vcfs/test.chrY.sv.split_deletion.vcf.gz
+      comp_vcf_index:
+        - vcfs/test.chrY.sv.split_deletion.vcf.gz.tbi
+      pct_seq:
+        - 0.7
+      refine:
+        - true
+      pick:
+        - ac
+      memory_gb:
+        - 4
+    assertions:
+      outputs:
+        refined_summary:
+          - Defined: true
+          - Name: test.chrY.sv.split_deletion.truvari.refine.summary.json

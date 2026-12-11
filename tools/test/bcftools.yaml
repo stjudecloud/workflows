@@ -1,0 +1,39 @@
+view:
+  - name: exclude_star_alleles
+    inputs:
+      vcf:
+        - vcfs/test.chrY.sv.vcf.gz
+      exclude:
+        - ALT="*"
+      prefix:
+        - test.chrY.sv.no_star
+    assertions:
+      stderr:
+        - kept 8 records
+      outputs:
+        filtered_vcf:
+          - Name: test.chrY.sv.no_star.vcf.gz
+        filtered_vcf_index:
+          - Name: test.chrY.sv.no_star.vcf.gz.tbi
+  - name: include_deletions
+    inputs:
+      vcf:
+        - vcfs/test.chrY.sv.vcf.gz
+      include:
+        - INFO/SVTYPE="DEL"
+    assertions:
+      stderr:
+        - kept 4 records
+      outputs:
+        filtered_vcf:
+          - Name: test.chrY.sv.filtered.vcf.gz
+  - name: include_and_exclude_fails
+    inputs:
+      vcf:
+        - vcfs/test.chrY.sv.vcf.gz
+      include:
+        - INFO/SVTYPE="DEL"
+      exclude:
+        - ALT="*"
+    assertions:
+      exit_code: 1

@@ -151,13 +151,15 @@ workflow benchmark_variant_calls {
     }
 
     if (score_sv) {
-        call bcftools.remove_star_alleles as sv_truth_no_star {
+        call bcftools.view as sv_truth_no_star {
             vcf = select_first([sv_truth_vcf]),
+            exclude = "ALT=\"*\"",
         }
 
         scatter (callset in sv_callsets) {
-            call bcftools.remove_star_alleles as sv_callset_no_star {
+            call bcftools.view as sv_callset_no_star {
                 vcf = callset.vcf,
+                exclude = "ALT=\"*\"",
             }
 
             call truvari.bench as sv_truvari {

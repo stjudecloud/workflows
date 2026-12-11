@@ -11,7 +11,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 - `dragmap.wdl` with `build_hash_table` and `align` tasks (DRAGMAP 1.3.0; new `ghcr.io/stjudecloud/dragmap` image)
 - `compose_str_table` task in `gatk4.wdl`
 - `happy.wdl` (`hap_py`, `som_py`) and `truvari.wdl` (`bench`) for benchmarking variant calls
-- `bcftools.wdl` with `remove_star_alleles`, run before `truvari.bench` in `benchmark-variant-calls`
+- `bcftools.wdl` with a `view` task (include/exclude expressions), used to drop `ALT=*` records before `truvari.bench` in `benchmark-variant-calls`
 
 ### Fixed
 

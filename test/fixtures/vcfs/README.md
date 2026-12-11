@@ -26,7 +26,7 @@ Tabix index for `test.chrY.sv.split_deletion.vcf.gz`.
 
 ## test.chrY.sv.vcf.gz
 
-Synthetic, sequence-resolved SV VCF on `chrY` (outside the PARs): 4 deletions (60 and 200 bp) and 4 insertions (120 and 300 bp) with `GT`, plus one `ALT=*` record that `bcftools.remove_star_alleles` must drop. The REF alleles match `test/fixtures/reference/GRCh38.chrY_chrM.fa`. Mock data only. Used by `tools/test/truvari.yaml` and `tools/test/bcftools.yaml`.
+Synthetic, sequence-resolved SV VCF on `chrY` (outside the PARs): 4 deletions (60 and 200 bp) and 4 insertions (120 and 300 bp) with `GT`, plus one `ALT=*` record that `bcftools.view` with `exclude = 'ALT="*"'` must drop. The REF alleles match `test/fixtures/reference/GRCh38.chrY_chrM.fa`. Mock data only. Used by `tools/test/truvari.yaml` and `tools/test/bcftools.yaml`.
 
 ## test.chrY.sv.vcf.gz.tbi
 

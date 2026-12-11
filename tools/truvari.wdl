@@ -11,7 +11,7 @@ enum TruvariPick {
 task bench {
     meta {
         description: "Benchmarks a structural variant VCF against a truth VCF with `truvari bench`"
-        help: "Manta reports most deletions and duplications as symbolic alleles without sequence, so `pct_seq` defaults to 0 (sequence similarity is not required). Raise it for callers that report full allele sequence. Remove `ALT=*` records from both VCFs first (`bcftools.remove_star_alleles`), because truvari bench misclassifies them (GIAB v5.0q README); `benchmark-variant-calls` does this. For the GIAB v5.0q benchmark, use `refine = true`, `pick = ac`, `ref_dist = 2000` and `chunk_size = 5000`."
+        help: "Manta reports most deletions and duplications as symbolic alleles without sequence, so `pct_seq` defaults to 0 (sequence similarity is not required). Raise it for callers that report full allele sequence. Remove `ALT=*` records from both VCFs first (`bcftools.view` with `exclude = 'ALT=\"*\"'`), because truvari bench misclassifies them (GIAB v5.0q README); `benchmark-variant-calls` does this. For the GIAB v5.0q benchmark, use `refine = true`, `pick = ac`, `ref_dist = 2000` and `chunk_size = 5000`."
         external_help: "https://github.com/ACEnglish/truvari/wiki/bench"
         outputs: {
             summary: "JSON with TP, FP, FN, precision, recall and F1",
