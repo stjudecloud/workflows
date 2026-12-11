@@ -15,7 +15,7 @@ task build_hash_table {
         mask_bed: "Optional BED of regions to mask while building the hash table (passed to `--ht-mask-bed`), e.g. an ALT-contig mask"
         db_name: "Name of the output archive. The extension `.tar.gz` will be added."
         ncpu: "Number of threads to use"
-        memory_gb: "RAM to allocate for the task, in GB"
+        memory_gb: "RAM to allocate for the task, in GB. A GRCh38 + decoy build peaks above 70 GB."
         modify_disk_size_gb: "Add to or subtract from dynamic disk space allocation. Default disk size is determined by the size of the inputs. Specified in GB."
     }
 
@@ -24,7 +24,7 @@ task build_hash_table {
         File? mask_bed
         String db_name = "reference.dragmap"
         Int ncpu = 8
-        Int memory_gb = 64
+        Int memory_gb = 128
         Int modify_disk_size_gb = 0
     }
 

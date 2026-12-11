@@ -31,10 +31,11 @@ workflow dnaseq_reference {
     }
 
     parameter_meta {
-        reference_fa_url: "URL to retrieve the reference FASTA file from"
         reference_fa_name: "Name of output reference FASTA file"
         reference_name: "Base name used for all index outputs, e.g. `GRCh38_no_alt_plus_hs38d1`"
+        local_reference_fa: "Local reference FASTA (may be gzipped) to use instead of downloading `reference_fa_url`"
         dragmap_mask_bed: "Optional BED of regions to mask in the DRAGMAP hash table"
+        reference_fa_url: "URL to retrieve the reference FASTA file from. Ignored if `local_reference_fa` is given."
         reference_fa_md5: "Expected md5sum of reference FASTA file"
         assembly_name: "Assembly name written to the sequence dictionary (`AS` tag)"
         species: "Species written to the sequence dictionary (`SP` tag)"
@@ -48,10 +49,11 @@ workflow dnaseq_reference {
     }
 
     input {
-        String reference_fa_url
         String reference_fa_name
         String reference_name
+        File? local_reference_fa
         File? dragmap_mask_bed
+        String? reference_fa_url
         String? reference_fa_md5
         String assembly_name = "GRCh38"
         String species = "Homo sapiens"
@@ -64,19 +66,23 @@ workflow dnaseq_reference {
         Int reference_fa_disk_size_gb = 10
     }
 
-    call util.download as reference_download {
-        url = reference_fa_url,
-        outfile_name = reference_fa_name,
-        disk_size_gb = reference_fa_disk_size_gb,
-        md5sum = reference_fa_md5,
+    if (!defined(local_reference_fa)) {
+        call util.download as reference_download {
+            url = select_first([reference_fa_url]),
+            outfile_name = reference_fa_name,
+            disk_size_gb = reference_fa_disk_size_gb,
+            md5sum = reference_fa_md5,
+        }
     }
 
+    File fasta = select_first([local_reference_fa, reference_download.downloaded_file])
+
     call samtools.faidx {
-        fasta = reference_download.downloaded_file,
+        fasta,
     }
 
     call picard.create_sequence_dictionary {
-        fasta = reference_download.downloaded_file,
+        fasta,
         assembly_name,
         fasta_url = reference_fa_url,
         species,
@@ -84,21 +90,21 @@ workflow dnaseq_reference {
 
     if (build_bwa) {
         call bwa.build_bwa_db {
-            reference_fasta = reference_download.downloaded_file,
+            reference_fasta = fasta,
             db_name = reference_name + ".bwa_db",
         }
     }
 
     if (build_bwamem2) {
         call bwamem2.index as bwamem2_index {
-            reference_fasta = reference_download.downloaded_file,
+            reference_fasta = fasta,
             db_name = reference_name + ".bwamem2_db",
         }
     }
 
     if (build_minimap2) {
         call minimap2.index as minimap2_build {
-            reference_fasta = reference_download.downloaded_file,
+            reference_fasta = fasta,
             index_name = reference_name + ".sr.mmi",
             # minimizer settings of the `sr` preset; fixed at index build time
             minimizer_kmer_size = 21,
@@ -108,7 +114,7 @@ workflow dnaseq_reference {
 
     if (build_dragmap) {
         call dragmap.build_hash_table {
-            reference_fasta = reference_download.downloaded_file,
+            reference_fasta = fasta,
             mask_bed = dragmap_mask_bed,
             db_name = reference_name + ".dragmap",
         }
@@ -116,7 +122,7 @@ workflow dnaseq_reference {
 
     if (build_str_table) {
         call gatk4.compose_str_table {
-            fasta = reference_download.downloaded_file,
+            fasta,
             fasta_index = faidx.fasta_index,
             dict = create_sequence_dictionary.dictionary,
             outfile_name = reference_name + ".str_table.zip",
@@ -125,13 +131,13 @@ workflow dnaseq_reference {
 
     if (build_vg) {
         call vg.index as vg_build {
-            reference_fasta = reference_download.downloaded_file,
+            reference_fasta = fasta,
             db_prefix = reference_name,
         }
     }
 
     output {
-        File reference_fa = reference_download.downloaded_file
+        File reference_fa = fasta
         File reference_fa_index = faidx.fasta_index
         File reference_dict = create_sequence_dictionary.dictionary
         File? bwa_db_tar_gz = build_bwa_db.bwa_db_tar_gz
