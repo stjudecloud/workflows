@@ -4,6 +4,7 @@ import "../../tools/bwa.wdl"
 import "../../tools/bwamem2.wdl"
 import "../../tools/dragmap.wdl"
 import "../../tools/gatk4.wdl"
+import "../../tools/happy.wdl"
 import "../../tools/minimap2.wdl"
 import "../../tools/picard.wdl"
 import "../../tools/samtools.wdl"
@@ -25,6 +26,7 @@ workflow dnaseq_reference {
             minimap2_index: "minimap2 index (.mmi) built with the short-read (`sr`) minimizer settings",
             dragmap_hash_table_tar_gz: "Gzipped tar archive of the DRAGMAP hash table",
             str_table: "GATK STR table for DRAGEN-mode HaplotypeCaller (`CalibrateDragstrModel`)",
+            vcfeval_template_tar_gz: "Gzipped tar archive of the RTG SDF used as the hap.py `vcfeval` template",
             vg_index: "vg autoindex output files for vg giraffe",
         }
         allowNestedInputs: true
@@ -44,6 +46,7 @@ workflow dnaseq_reference {
         build_minimap2: "Build the minimap2 index?"
         build_dragmap: "Build the DRAGMAP hash table?"
         build_str_table: "Build the GATK STR table for DRAGEN-mode HaplotypeCaller?"
+        build_vcfeval_template: "Build the RTG SDF used by hap.py with `engine: vcfeval`?"
         build_vg: "Build a vg giraffe index with `vg autoindex`?"
         reference_fa_disk_size_gb: "Disk size in GB to allocate for the reference FASTA download"
     }
@@ -62,6 +65,7 @@ workflow dnaseq_reference {
         Boolean build_minimap2 = true
         Boolean build_dragmap = true
         Boolean build_str_table = true
+        Boolean build_vcfeval_template = true
         Boolean build_vg = false
         Int reference_fa_disk_size_gb = 10
     }
@@ -129,6 +133,13 @@ workflow dnaseq_reference {
         }
     }
 
+    if (build_vcfeval_template) {
+        call happy.build_vcfeval_template as vcfeval_template {
+            reference_fasta = fasta,
+            sdf_name = reference_name + ".sdf",
+        }
+    }
+
     if (build_vg) {
         call vg.index as vg_build {
             reference_fasta = fasta,
@@ -145,6 +156,7 @@ workflow dnaseq_reference {
         File? minimap2_index = minimap2_build.reference_index
         File? dragmap_hash_table_tar_gz = build_hash_table.hash_table_tar_gz
         File? str_table = compose_str_table.str_table
+        File? vcfeval_template_tar_gz = vcfeval_template.sdf_tar_gz
         Array[File]? vg_index = vg_build.reference_index
     }
 }

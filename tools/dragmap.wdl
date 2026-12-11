@@ -4,7 +4,7 @@ version 1.3
 task build_hash_table {
     meta {
         description: "Builds a DRAGMAP (`dragen-os`) hash table for a reference genome"
-        help: "The hash table must be built from exactly the FASTA used for all downstream steps (variant calling, benchmarking). Building a GRCh38-sized hash table needs roughly 32-64 GB of RAM."
+        help: "The hash table must be built from exactly the FASTA used for all downstream steps (variant calling, benchmarking). Building a GRCh38-sized hash table needs more than 64 GB of RAM (a GRCh38 + decoy build peaked above 70 GB)."
         outputs: {
             hash_table_tar_gz: "Gzipped tar archive of the DRAGMAP hash table directory. Files are at the root of the archive.",
         }

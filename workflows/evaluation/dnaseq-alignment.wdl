@@ -31,6 +31,9 @@ workflow align {
 
     parameter_meta {
         read_one_fastq_gz: "Input gzipped FASTQ read one file to align"
+        reference_fasta: "Reference genome in FASTA format"
+        read_group: "The read group to be included in the SAM header"
+        read_two_fastq_gz: "Input gzipped FASTQ read two file to align (for paired-end data)"
         bwamem2_reference: "The BWA-MEM2 index file for the reference genome"
         giraffe_gbz_graph: "The vg GBZ graph file for the reference genome"
         giraffe_minimizer_index: "The vg minimizer index file for the reference genome"
@@ -38,9 +41,6 @@ workflow align {
         giraffe_distance_index: "The vg distance index file for the reference genome"
         minimap2_reference: "The minimap2 index file for the reference genome"
         bwamem_reference: "The BWA index tar.gz file for the reference genome"
-        reference_fasta: "Reference genome in FASTA format"
-        read_group: "The read group to be included in the SAM header"
-        read_two_fastq_gz: "Input gzipped FASTQ read two file to align (for paired-end data)"
         dragmap_hash_table: "The DRAGMAP hash table tar.gz file for the reference genome. Required when `run_dragmap` is true."
         output_prefix: "Output file prefix for aligned reads"
         run_bwamem: "Whether to run BWA-MEM alignment"
@@ -54,16 +54,16 @@ workflow align {
 
     input {
         File read_one_fastq_gz
-        File bwamem2_reference
-        File giraffe_gbz_graph
-        File giraffe_minimizer_index
-        File giraffe_zipcode_name
-        File giraffe_distance_index
-        File minimap2_reference
-        File bwamem_reference
         File reference_fasta
         ReadGroup read_group
         File? read_two_fastq_gz
+        File? bwamem2_reference
+        File? giraffe_gbz_graph
+        File? giraffe_minimizer_index
+        File? giraffe_zipcode_name
+        File? giraffe_distance_index
+        File? minimap2_reference
+        File? bwamem_reference
         File? dragmap_hash_table
         String output_prefix = "aligned_output"
         Boolean run_bwamem = true
@@ -84,7 +84,7 @@ workflow align {
         call bwamem2.align as bwamem2 {
             read_one_fastq_gz,
             read_two_fastq_gz,
-            reference_index = bwamem2_reference,
+            reference_index = select_first([bwamem2_reference]),
             prefix = "~{output_prefix}_bwamem2",
             ncpu,
             modify_disk_size_gb,
@@ -101,10 +101,10 @@ workflow align {
         call vg.giraffe as vg_giraffe {
             read_one_fastq_gz,
             read_two_fastq_gz,
-            gbz_graph = giraffe_gbz_graph,
-            minimizer_index = giraffe_minimizer_index,
-            zipcode_name = giraffe_zipcode_name,
-            distance_index = giraffe_distance_index,
+            gbz_graph = select_first([giraffe_gbz_graph]),
+            minimizer_index = select_first([giraffe_minimizer_index]),
+            zipcode_name = select_first([giraffe_zipcode_name]),
+            distance_index = select_first([giraffe_distance_index]),
             output_name = "~{output_prefix}_vg.bam",
             output_format = "BAM",
             ncpu,
@@ -138,7 +138,7 @@ workflow align {
         call minimap2.align as minimap2 {
             read_one_fastq_gz,
             read_two_fastq_gz,
-            reference_index = minimap2_reference,
+            reference_index = select_first([minimap2_reference]),
             output_name = "~{output_prefix}_minimap2.bam",
             ncpu,
             modify_disk_size_gb,
@@ -155,7 +155,7 @@ workflow align {
         call bwa.bwa_mem as bwa_mem {
             read_one_fastq_gz,
             read_two_fastq_gz,
-            bwa_db_tar_gz = bwamem_reference,
+            bwa_db_tar_gz = select_first([bwamem_reference]),
             prefix = "~{output_prefix}_bwa",
             ncpu,
             modify_disk_size_gb,

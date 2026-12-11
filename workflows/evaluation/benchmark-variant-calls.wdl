@@ -1,5 +1,6 @@
 version 1.3
 
+import "../../tools/bcftools.wdl"
 import "../../tools/happy.wdl"
 import "../../tools/truvari.wdl"
 
@@ -23,7 +24,7 @@ workflow benchmark_variant_calls {
     meta {
         name: "Variant call benchmarking"
         description: "Scores outputs of the evaluation alignment/variant-calling workflows against truth sets and against each other"
-        help: "Germline small variants are scored with hap.py (optionally stratified, e.g. by GIAB genome stratifications), somatic SNVs/indels with som.py, and structural variants with truvari. When `run_pairwise_concordance` is true, every pair of germline small-variant callsets is also compared with hap.py (the first of the pair as truth), giving the pipeline-vs-pipeline discordance used for functional-equivalence testing (Regier et al. 2018). All callsets must be on the same reference as the truth sets."
+        help: "Germline small variants are scored with hap.py (optionally stratified, e.g. by GIAB genome stratifications), somatic SNVs/indels with som.py, and structural variants with truvari (after removing `ALT=*` records, which truvari misclassifies). When `run_pairwise_concordance` is true, every pair of germline small-variant callsets is also compared with hap.py (the first of the pair as truth), giving the pipeline-vs-pipeline discordance used for functional-equivalence testing (Regier et al. 2018). All callsets must be on the same reference as the truth sets."
         category: "Utility"
         outputs: {
             germline_summaries: "hap.py summary CSVs, one per germline callset",
@@ -150,12 +151,20 @@ workflow benchmark_variant_calls {
     }
 
     if (score_sv) {
+        call bcftools.remove_star_alleles as sv_truth_no_star {
+            vcf = select_first([sv_truth_vcf]),
+        }
+
         scatter (callset in sv_callsets) {
+            call bcftools.remove_star_alleles as sv_callset_no_star {
+                vcf = callset.vcf,
+            }
+
             call truvari.bench as sv_truvari {
-                base_vcf = select_first([sv_truth_vcf]),
-                base_vcf_index = select_first([sv_truth_vcf_index]),
-                comp_vcf = callset.vcf,
-                comp_vcf_index = callset.vcf_index,
+                base_vcf = sv_truth_no_star.filtered_vcf,
+                base_vcf_index = sv_truth_no_star.filtered_vcf_index,
+                comp_vcf = sv_callset_no_star.filtered_vcf,
+                comp_vcf_index = sv_callset_no_star.filtered_vcf_index,
                 reference_fasta,
                 reference_fasta_index,
                 include_bed = sv_truth_bed,

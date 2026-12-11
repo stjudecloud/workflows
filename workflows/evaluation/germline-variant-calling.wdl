@@ -16,6 +16,7 @@ workflow variant_calling {
             clair_full_vcf: "VCF file produced by Clair containing all variants before filtering",
             clair_merged_vcf: "VCF file produced by Clair after merging pileup and full-alignment calls",
             deepvariant_vcf: "VCF file produced by DeepVariant",
+            deepvariant_vcf_index: "Tabix index for the DeepVariant VCF",
             deepvariant_gvcf: "gVCF file produced by DeepVariant",
             deepvariant_runtime_report: "Optional HTML report of runtime metrics from DeepVariant",
             deepvariant_vcf_stats: "Optional HTML report of VCF statistics from DeepVariant",
@@ -34,17 +35,17 @@ workflow variant_calling {
         processed_bam_index: "BAI index file associated with the input BAM file"
         reference_genome: "Reference genome in FASTA format that corresponds to the alignments in the input BAM file"
         reference_genome_index: "Index file for the reference genome FASTA, typically with a .fai extension"
-        reference_genome_dictionary: "Dictionary file for FASTA format genome"
-        dbSNP_vcf: "dbSNP VCF file"
-        dbSNP_vcf_index: "dbSNP VCF index file"
+        reference_genome_dictionary: "Dictionary file for FASTA format genome. Required if `run_haplotype_caller` is true."
+        dbSNP_vcf: "dbSNP VCF file. Required if `run_haplotype_caller` is true."
+        dbSNP_vcf_index: "dbSNP VCF index file. Required if `run_haplotype_caller` is true."
         interval_list: {
-            description: "Interval list indicating regions in which to call variants",
+            description: "Interval list indicating regions in which to call variants. Required if `run_haplotype_caller` is true.",
             external_help: "https://gatk.broadinstitute.org/hc/en-us/articles/360035531852-Intervals-and-interval-lists",
         }
-        clair3_model: "Name of pre-trained Clair3 model to use for variant calling with Clair"
         known_indels_sites_vcfs: "Optional array of VCF files containing known indel sites to be used in variant calling and filtering"
         known_indels_sites_indices: "Optional array of index files corresponding to the known indel site VCF files"
         resources: "Optional array of additional resource files to be used in variant calling and filtering, such as additional VCFs or BED files"
+        clair3_model: "Name of pre-trained Clair3 model to use for variant calling with Clair"
         run_clair: "Whether to run Clair for variant calling"
         run_deepvariant: "Whether to run DeepVariant for variant calling"
         run_haplotype_caller: "Whether to run GATK's Haplotype Caller for variant calling"
@@ -57,16 +58,16 @@ workflow variant_calling {
         File processed_bam_index
         File reference_genome
         File reference_genome_index
-        File reference_genome_dictionary
+        File? reference_genome_dictionary
         #@ except: NamingConvention
-        File dbSNP_vcf
+        File? dbSNP_vcf
         #@ except: NamingConvention
-        File dbSNP_vcf_index
-        File interval_list
-        Clair3Model clair3_model
+        File? dbSNP_vcf_index
+        File? interval_list
         Array[File] known_indels_sites_vcfs = []
         Array[File] known_indels_sites_indices = []
         Array[Resource] resources = []
+        Clair3Model clair3_model = Clair3Model.ilmn
         Boolean run_clair = true
         Boolean run_deepvariant = true
         Boolean run_haplotype_caller = true
@@ -115,12 +116,12 @@ workflow variant_calling {
         call hc.haplotype_caller {
             bam = processed_bam,
             bam_index = processed_bam_index,
-            interval_list,
+            interval_list = select_first([interval_list]),
             reference_fasta = reference_genome,
             reference_fasta_index = reference_genome_index,
-            reference_dict = reference_genome_dictionary,
-            dbSNP_vcf,
-            dbSNP_vcf_index,
+            reference_dict = select_first([reference_genome_dictionary]),
+            dbSNP_vcf = select_first([dbSNP_vcf]),
+            dbSNP_vcf_index = select_first([dbSNP_vcf_index]),
             known_indels_sites_vcfs,
             known_indels_sites_indices,
             resources,
@@ -132,6 +133,7 @@ workflow variant_calling {
         File? clair_full_vcf = clair3.full_alignment_vcf
         File? clair_merged_vcf = clair3.merged_vcf
         File? deepvariant_vcf = deepvariant.vcf_output
+        File? deepvariant_vcf_index = deepvariant.vcf_output_index
         File? deepvariant_gvcf = deepvariant.gvcf_output
         File? deepvariant_runtime_report = deepvariant.runtime_html
         File? deepvariant_vcf_stats = deepvariant.vcf_stats

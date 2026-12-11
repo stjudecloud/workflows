@@ -229,3 +229,50 @@ task som_py {
         maxRetries: 1
     }
 }
+
+task build_vcfeval_template {
+    meta {
+        description: "Converts a reference FASTA to an RTG Tools SDF for use as the hap.py `vcfeval` template"
+        help: "hap.py with `engine: vcfeval` builds this SDF itself on every run unless a template is supplied. Build it once per reference and pass it as `vcfeval_template_tar_gz`. The SDF must come from the exact FASTA used for calling and benchmarking."
+        external_help: "https://cdn.jsdelivr.net/gh/RealTimeGenomics/rtg-tools@master/installer/resources/tools/RTGOperationsManual.pdf"
+        outputs: {
+            sdf_tar_gz: "Gzipped tar archive containing a single top-level SDF directory",
+        }
+    }
+
+    parameter_meta {
+        reference_fasta: "Reference genome in FASTA format. May be gzipped."
+        sdf_name: "Name of the SDF directory. The extension `.tar.gz` will be added to the archive."
+        memory_gb: "RAM to allocate for the task, in GB"
+        modify_disk_size_gb: "Add to or subtract from dynamic disk space allocation. Default disk size is determined by the size of the inputs. Specified in GB."
+    }
+
+    input {
+        File reference_fasta
+        String sdf_name = basename(basename(reference_fasta, ".gz"), ".fa") + ".sdf"
+        Int memory_gb = 8
+        Int modify_disk_size_gb = 0
+    }
+
+    Int disk_size_gb = ceil(size(reference_fasta, "GB") * 4) + 10 + modify_disk_size_gb
+
+    command <<<
+        set -euo pipefail
+
+        rtg RTG_MEM=~{memory_gb - 1}g format -o "~{sdf_name}" "~{reference_fasta}"
+        tar -czf "~{sdf_name}.tar.gz" "~{sdf_name}"
+        rm -rf "~{sdf_name}"
+    >>>
+
+    output {
+        File sdf_tar_gz = sdf_name + ".tar.gz"
+    }
+
+    requirements {
+        container: "ghcr.io/stjudecloud/hap.py:0.3.14-0"
+        cpu: 1
+        memory: "~{memory_gb} GB"
+        disks: "~{disk_size_gb} GB"
+        maxRetries: 1
+    }
+}

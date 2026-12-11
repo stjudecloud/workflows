@@ -42,3 +42,15 @@ som_py:
         - true
       memory_gb:
         - 4
+
+build_vcfeval_template:
+  - name: chrY_chrM
+    inputs:
+      reference_fasta:
+        - reference/GRCh38.chrY_chrM.fa
+      memory_gb:
+        - 4
+    assertions:
+      outputs:
+        sdf_tar_gz:
+          - Name: GRCh38.chrY_chrM.sdf.tar.gz

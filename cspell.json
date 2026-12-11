@@ -60,6 +60,7 @@
         "sizemin",
         "RGSM",
         "samtools",
+        "bcftools",
         "fastp",
         "fastqc",
         "fqlint",

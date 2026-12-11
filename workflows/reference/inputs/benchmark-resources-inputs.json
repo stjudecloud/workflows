@@ -41,6 +41,114 @@
             "name": "genome-stratifications-GRCh38@all.tar.gz",
             "md5": "f6b0666987b01aec08e9f5fa17707b10",
             "disk_size_gb": 5
+        },
+        {
+            "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/NA12878_HG001/NISTv4.2.1/GRCh38/HG001_GRCh38_1_22_v4.2.1_benchmark.vcf.gz",
+            "name": "HG001_GRCh38_1_22_v4.2.1_benchmark.vcf.gz",
+            "md5": "ec61d76ad725d808e3a9e1c8acec402a",
+            "disk_size_gb": 2
+        },
+        {
+            "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/NA12878_HG001/NISTv4.2.1/GRCh38/HG001_GRCh38_1_22_v4.2.1_benchmark.vcf.gz.tbi",
+            "name": "HG001_GRCh38_1_22_v4.2.1_benchmark.vcf.gz.tbi",
+            "md5": "476166561e6a486aee67d727dbd102ef",
+            "disk_size_gb": 1
+        },
+        {
+            "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/NA12878_HG001/NISTv4.2.1/GRCh38/HG001_GRCh38_1_22_v4.2.1_benchmark.bed",
+            "name": "HG001_GRCh38_1_22_v4.2.1_benchmark.bed",
+            "md5": "e1ea90c830f981d29a46043eb618e7bf",
+            "disk_size_gb": 1
+        },
+        {
+            "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/AshkenazimTrio/HG003_NA24149_father/NISTv4.2.1/GRCh38/HG003_GRCh38_1_22_v4.2.1_benchmark.vcf.gz",
+            "name": "HG003_GRCh38_1_22_v4.2.1_benchmark.vcf.gz",
+            "md5": "ea98d8b9de762e050e34666462bf3452",
+            "disk_size_gb": 2
+        },
+        {
+            "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/AshkenazimTrio/HG003_NA24149_father/NISTv4.2.1/GRCh38/HG003_GRCh38_1_22_v4.2.1_benchmark.vcf.gz.tbi",
+            "name": "HG003_GRCh38_1_22_v4.2.1_benchmark.vcf.gz.tbi",
+            "md5": "769599d9863a3290ea1da97297dbbc91",
+            "disk_size_gb": 1
+        },
+        {
+            "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/AshkenazimTrio/HG003_NA24149_father/NISTv4.2.1/GRCh38/HG003_GRCh38_1_22_v4.2.1_benchmark_noinconsistent.bed",
+            "name": "HG003_GRCh38_1_22_v4.2.1_benchmark_noinconsistent.bed",
+            "md5": "26f7a0a353c653e4e2979654586110b1",
+            "disk_size_gb": 1
+        },
+        {
+            "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/AshkenazimTrio/HG004_NA24143_mother/NISTv4.2.1/GRCh38/HG004_GRCh38_1_22_v4.2.1_benchmark.vcf.gz",
+            "name": "HG004_GRCh38_1_22_v4.2.1_benchmark.vcf.gz",
+            "md5": "6c3f7c0736de259d400826ac84922d44",
+            "disk_size_gb": 2
+        },
+        {
+            "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/AshkenazimTrio/HG004_NA24143_mother/NISTv4.2.1/GRCh38/HG004_GRCh38_1_22_v4.2.1_benchmark.vcf.gz.tbi",
+            "name": "HG004_GRCh38_1_22_v4.2.1_benchmark.vcf.gz.tbi",
+            "md5": "be2c9b95ccc3a05b44f1385b4a4e09a9",
+            "disk_size_gb": 1
+        },
+        {
+            "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/AshkenazimTrio/HG004_NA24143_mother/NISTv4.2.1/GRCh38/HG004_GRCh38_1_22_v4.2.1_benchmark_noinconsistent.bed",
+            "name": "HG004_GRCh38_1_22_v4.2.1_benchmark_noinconsistent.bed",
+            "md5": "38fcb13f53634c898c8e9aadcd0fe292",
+            "disk_size_gb": 1
+        },
+        {
+            "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/ChineseTrio/HG005_NA24631_son/NISTv4.2.1/GRCh38/HG005_GRCh38_1_22_v4.2.1_benchmark.vcf.gz",
+            "name": "HG005_GRCh38_1_22_v4.2.1_benchmark.vcf.gz",
+            "md5": "35fe853b7e8d979daa91033ed6863e98",
+            "disk_size_gb": 2
+        },
+        {
+            "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/ChineseTrio/HG005_NA24631_son/NISTv4.2.1/GRCh38/HG005_GRCh38_1_22_v4.2.1_benchmark.vcf.gz.tbi",
+            "name": "HG005_GRCh38_1_22_v4.2.1_benchmark.vcf.gz.tbi",
+            "md5": "ffd21b44e0bfe4133b4f34fba88ea57e",
+            "disk_size_gb": 1
+        },
+        {
+            "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/ChineseTrio/HG005_NA24631_son/NISTv4.2.1/GRCh38/HG005_GRCh38_1_22_v4.2.1_benchmark.bed",
+            "name": "HG005_GRCh38_1_22_v4.2.1_benchmark.bed",
+            "md5": "f06ec2339592168a75ad4236b87cb2a3",
+            "disk_size_gb": 1
+        },
+        {
+            "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/ChineseTrio/HG006_NA24694_father/NISTv4.2.1/GRCh38/HG006_GRCh38_1_22_v4.2.1_benchmark.vcf.gz",
+            "name": "HG006_GRCh38_1_22_v4.2.1_benchmark.vcf.gz",
+            "md5": "d02b15294b232f96506dea2dd8d6d82d",
+            "disk_size_gb": 2
+        },
+        {
+            "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/ChineseTrio/HG006_NA24694_father/NISTv4.2.1/GRCh38/HG006_GRCh38_1_22_v4.2.1_benchmark.vcf.gz.tbi",
+            "name": "HG006_GRCh38_1_22_v4.2.1_benchmark.vcf.gz.tbi",
+            "md5": "1d8dae44b3d23713f09693e970ced858",
+            "disk_size_gb": 1
+        },
+        {
+            "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/ChineseTrio/HG006_NA24694_father/NISTv4.2.1/GRCh38/HG006_GRCh38_1_22_v4.2.1_benchmark.bed",
+            "name": "HG006_GRCh38_1_22_v4.2.1_benchmark.bed",
+            "md5": "4c189e07c6d746b61a12b2ef38a4eea2",
+            "disk_size_gb": 1
+        },
+        {
+            "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/ChineseTrio/HG007_NA24695_mother/NISTv4.2.1/GRCh38/HG007_GRCh38_1_22_v4.2.1_benchmark.vcf.gz",
+            "name": "HG007_GRCh38_1_22_v4.2.1_benchmark.vcf.gz",
+            "md5": "336f8cf6806521618779b6c5f4eadeb7",
+            "disk_size_gb": 2
+        },
+        {
+            "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/ChineseTrio/HG007_NA24695_mother/NISTv4.2.1/GRCh38/HG007_GRCh38_1_22_v4.2.1_benchmark.vcf.gz.tbi",
+            "name": "HG007_GRCh38_1_22_v4.2.1_benchmark.vcf.gz.tbi",
+            "md5": "6001c661abf3b4c8eec1aa96fbb82fe9",
+            "disk_size_gb": 1
+        },
+        {
+            "url": "https://ftp-trace.ncbi.nlm.nih.gov/ReferenceSamples/giab/release/ChineseTrio/HG007_NA24695_mother/NISTv4.2.1/GRCh38/HG007_GRCh38_1_22_v4.2.1_benchmark.bed",
+            "name": "HG007_GRCh38_1_22_v4.2.1_benchmark.bed",
+            "md5": "6239fad8618396f9f6a269070fede44b",
+            "disk_size_gb": 1
         }
     ]
 }

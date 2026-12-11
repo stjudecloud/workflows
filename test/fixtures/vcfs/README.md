@@ -16,6 +16,22 @@ Tabix index for `test.bwa_aln_pe.chrY_chrM.mutect2.vcf.gz`.
 
 Mutect2 stats sidecar emitted alongside `test.bwa_aln_pe.chrY_chrM.mutect2.vcf.gz`. Used as the `unfiltered_somatic_vcf_stats` input for the `filter_mutect` task.
 
+## test.chrY.sv.split_deletion.vcf.gz
+
+Copy of `test.chrY.sv.vcf.gz` in which the 200 bp homozygous deletion is split into two adjacent 100 bp deletions: the same haplotype, written differently. `truvari bench` scores it as 1 FN + 2 FP, and `truvari refine` reconciles it. Used by the `refine_split_deletion` test in `tools/test/truvari.yaml`.
+
+## test.chrY.sv.split_deletion.vcf.gz.tbi
+
+Tabix index for `test.chrY.sv.split_deletion.vcf.gz`.
+
+## test.chrY.sv.vcf.gz
+
+Synthetic, sequence-resolved SV VCF on `chrY` (outside the PARs): 4 deletions (60 and 200 bp) and 4 insertions (120 and 300 bp) with `GT`, plus one `ALT=*` record that `bcftools.remove_star_alleles` must drop. The REF alleles match `test/fixtures/reference/GRCh38.chrY_chrM.fa`. Mock data only. Used by `tools/test/truvari.yaml` and `tools/test/bcftools.yaml`.
+
+## test.chrY.sv.vcf.gz.tbi
+
+Tabix index for `test.chrY.sv.vcf.gz`.
+
 ## test.chrY_chrM.variants.vcf.gz
 
 Synthetic, left-normalized VCF of 40 PASS variants (24 SNVs; 16 two-base insertions and deletions) on `chrY` (outside the PARs) and `chrM`, with `GT` set. The REF alleles match `test/fixtures/reference/GRCh38.chrY_chrM.fa`. It was generated with a seeded random script, so it is mock data only. It is used for the hap.py and som.py self-comparison tests in `tools/test/happy.yaml`.
