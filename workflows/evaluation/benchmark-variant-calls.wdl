@@ -50,6 +50,7 @@ workflow benchmark_variant_calls {
         sv_truth_bed: "Benchmark regions BED for the SV truth set"
         target_regions_bed: "Optional BED restricting all small-variant comparisons, e.g. exome capture targets"
         stratifications_tar_gz: "Optional gzipped tarball of stratification BEDs plus a TSV index (e.g. GIAB genome-stratifications)"
+        vcfeval_template_tar_gz: "Optional gzipped RTG SDF of `reference_fasta`, reused by every hap.py comparison"
         stratifications_tsv: "Path, relative to the root of `stratifications_tar_gz`, of the stratification TSV index"
         germline_callsets: "Germline small-variant callsets to score (single-sample VCFs)"
         somatic_callsets: "Somatic SNV/indel callsets to score. List Strelka2 SNV and indel VCFs as separate entries."
@@ -72,6 +73,7 @@ workflow benchmark_variant_calls {
         File? sv_truth_bed
         File? target_regions_bed
         File? stratifications_tar_gz
+        File? vcfeval_template_tar_gz
         String? stratifications_tsv
         Array[Callset] germline_callsets = []
         Array[Callset] somatic_callsets = []
@@ -102,6 +104,7 @@ workflow benchmark_variant_calls {
                 target_regions_bed,
                 stratifications_tar_gz,
                 stratifications_tsv,
+                vcfeval_template_tar_gz,
                 prefix = callset.name,
             }
         }
@@ -122,6 +125,7 @@ workflow benchmark_variant_calls {
                             then germline_truth_bed
                             else None,
                         target_regions_bed,
+                        vcfeval_template_tar_gz,
                         prefix = "~{germline_callsets[i].name}__vs__~{germline_callsets[j].name}",
                     }
                 }

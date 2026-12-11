@@ -34,7 +34,7 @@ task hap_py {
         vcfeval_template_tar_gz: "Optional gzipped tarball of an RTG SDF of the reference (from `rtg format`); used with the `vcfeval` engine"
         stratifications_tsv: "Path, relative to the root of `stratifications_tar_gz`, of the stratification TSV index"
         engine: {
-            description: "Comparison engine. `vcfeval` (RTG Tools) is the GA4GH/GIAB-recommended engine, but it requires `rtg` on the PATH in the container.",
+            description: "Comparison engine. `vcfeval` (RTG Tools, included in the container) is the GA4GH/GIAB-recommended engine.",
             choices: [
                 "xcmp",
                 "vcfeval",
@@ -59,7 +59,7 @@ task hap_py {
         File? stratifications_tar_gz
         File? vcfeval_template_tar_gz
         String? stratifications_tsv
-        HappyEngine engine = HappyEngine.xcmp
+        HappyEngine engine = HappyEngine.vcfeval
         String prefix = basename(query_vcf, ".vcf.gz")
         String roc_feature = "QUAL"
         Int threads = 8
@@ -136,7 +136,7 @@ task hap_py {
     }
 
     requirements {
-        container: "quay.io/biocontainers/hap.py:0.3.14--py27h5c5a3ab_0"
+        container: "ghcr.io/stjudecloud/hap.py:0.3.14-0"
         cpu: threads
         memory: "~{memory_gb} GB"
         disks: "~{disk_size_gb} GB"
@@ -222,7 +222,7 @@ task som_py {
     }
 
     requirements {
-        container: "quay.io/biocontainers/hap.py:0.3.14--py27h5c5a3ab_0"
+        container: "ghcr.io/stjudecloud/hap.py:0.3.14-0"
         cpu: 1
         memory: "~{memory_gb} GB"
         disks: "~{disk_size_gb} GB"

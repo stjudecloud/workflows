@@ -16,6 +16,14 @@ Tabix index for `test.bwa_aln_pe.chrY_chrM.mutect2.vcf.gz`.
 
 Mutect2 stats sidecar emitted alongside `test.bwa_aln_pe.chrY_chrM.mutect2.vcf.gz`. Used as the `unfiltered_somatic_vcf_stats` input for the `filter_mutect` task.
 
+## test.chrY_chrM.variants.vcf.gz
+
+Synthetic, left-normalized VCF of 40 PASS variants (24 SNVs; 16 two-base insertions and deletions) on `chrY` (outside the PARs) and `chrM`, with `GT` set. The REF alleles match `test/fixtures/reference/GRCh38.chrY_chrM.fa`. It was generated with a seeded random script, so it is mock data only. It is used for the hap.py and som.py self-comparison tests in `tools/test/happy.yaml`.
+
+## test.chrY_chrM.variants.vcf.gz.tbi
+
+Tabix index for `test.chrY_chrM.variants.vcf.gz`.
+
 ## test1.vcf.gz
 
 Single position VCF file

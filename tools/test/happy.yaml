@@ -7,13 +7,16 @@ hap_py:
         reference_fasta_index:
           - reference/GRCh38.chrY_chrM.fa.fai
       truth_vcf:
-        - vcfs/testY.vcf.gz
+        - vcfs/test.chrY_chrM.variants.vcf.gz
       truth_vcf_index:
-        - vcfs/testY.vcf.gz.tbi
+        - vcfs/test.chrY_chrM.variants.vcf.gz.tbi
       query_vcf:
-        - vcfs/testY.vcf.gz
+        - vcfs/test.chrY_chrM.variants.vcf.gz
       query_vcf_index:
-        - vcfs/testY.vcf.gz.tbi
+        - vcfs/test.chrY_chrM.variants.vcf.gz.tbi
+      engine:
+        - vcfeval
+        - xcmp
       threads:
         - 1
       memory_gb:
@@ -28,13 +31,13 @@ som_py:
         reference_fasta_index:
           - reference/GRCh38.chrY_chrM.fa.fai
       truth_vcf:
-        - vcfs/test.bwa_aln_pe.chrY_chrM.mutect2.vcf.gz
+        - vcfs/test.chrY_chrM.variants.vcf.gz
       truth_vcf_index:
-        - vcfs/test.bwa_aln_pe.chrY_chrM.mutect2.vcf.gz.tbi
+        - vcfs/test.chrY_chrM.variants.vcf.gz.tbi
       query_vcf:
-        - vcfs/test.bwa_aln_pe.chrY_chrM.mutect2.vcf.gz
+        - vcfs/test.chrY_chrM.variants.vcf.gz
       query_vcf_index:
-        - vcfs/test.bwa_aln_pe.chrY_chrM.mutect2.vcf.gz.tbi
+        - vcfs/test.chrY_chrM.variants.vcf.gz.tbi
       include_nonpass:
         - true
       memory_gb:
