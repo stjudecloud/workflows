@@ -117,6 +117,45 @@ fasterq_dump:
           - Defined: false
         single_end_reads_fastq_gz:
           - Defined: true
+  - name: technical_reads_excluded
+    # SRR000021: 454, 205 MB; spots are technical, biological, technical, biological
+    tags: [ slow ]
+    inputs:
+      sra:
+        - https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR000021/SRR000021
+    assertions:
+      outputs:
+        read_one_fastq_gz:
+          - Defined: true
+        read_two_fastq_gz:
+          - Defined: true
+        singleton_reads_fastq_gz:
+          - Defined: true
+        multi_read_fastqs_gz:
+          - Length: 0
+  - name: technical_reads_included
+    tags: [ slow ]
+    inputs:
+      sra:
+        - https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR000021/SRR000021
+      include_technical:
+        - true
+    assertions:
+      outputs:
+        read_one_fastq_gz:
+          - Defined: false
+        read_two_fastq_gz:
+          - Defined: false
+        singleton_reads_fastq_gz:
+          - Defined: false
+        single_end_reads_fastq_gz:
+          - Defined: false
+        multi_read_fastqs_gz:
+          - Length: 4
+          - First:
+              Name: SRR000021.read_1.fastq.gz
+          - Last:
+              Name: SRR000021.read_4.fastq.gz
 download_fastq:
   - name: paired_end
     inputs:

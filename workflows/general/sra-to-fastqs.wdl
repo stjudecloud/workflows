@@ -11,8 +11,8 @@ workflow sra_to_fastqs {
         help: "Each run's metadata is retrieved first, so disks are sized from the remote file size and mixed Paired-End and Single-End runs are flagged with a warning before downloading when `concatenate = true`. The layout of the FASTQs actually written decides whether concatenation proceeds."
         category: "Utility"
         outputs: {
-            read1s: "FASTQs of 1st reads (Paired-End runs) or all reads (Single-End runs). Excludes runs listed in `multi_read_fastqs`.",
-            read2s: "Array of FASTQ files corresponding to 2nd reads (Paired-End runs), index-aligned with `read1s`",
+            read1s: "Per run, FASTQ of 1st reads (Paired-End) or all reads (Single-End). Undefined for runs in `multi_read_fastqs`.",
+            read2s: "Per run, FASTQ of 2nd reads (Paired-End). Undefined for Single-End runs and runs in `multi_read_fastqs`.",
             singletons: "Array of FASTQ files, one per run, of reads from spots missing a mate or other reads. Never concatenated.",
             multi_read_fastqs: "Per run, one FASTQ per read in spot order for runs with more than two reads per spot (empty for other runs). Never concatenated.",
             bams: "Array of coordinate-sorted BAMs, one per aligned run. Only generated if `dump_bam = true`.",
@@ -123,14 +123,7 @@ workflow sra_to_fastqs {
                 read_one_fastq = read_one,
                 read_two_fastq = read_two,
             }
-
-            Pair[File, File?] standard_reads = (read_one, read_two)
         }
-    }
-
-    scatter (reads in select_all(standard_reads)) {
-        File standard_read_one = reads.left
-        File? standard_read_two = reads.right
     }
 
     # The metadata layout can be wrong (e.g. unreadable `READ_TYPE`), so check
@@ -145,26 +138,24 @@ workflow sra_to_fastqs {
 
     if (concatenate) {
         call util.concatenate_fastqs as concatenate_read1s after fqlint after check_output_layouts {
-            fastqs = standard_read_one,
+            fastqs = select_all(read_one),
             outfile_name = prefix + (if paired_end then ".R1.fastq.gz" else ".fastq.gz"),
         }
         if (paired_end) {
             call util.concatenate_fastqs as concatenate_read2s after fqlint after check_output_layouts {
-                fastqs = select_all(standard_read_two),
+                fastqs = select_all(read_two),
                 outfile_name = prefix + ".R2.fastq.gz",
             }
         }
     }
 
     output {
-        Array[File] read1s = if concatenate
-            then select_all([
-                concatenate_read1s.concatenated_fastq,
-            ])
-            else standard_read_one
+        Array[File?] read1s = if concatenate
+            then [concatenate_read1s.concatenated_fastq]
+            else read_one
         Array[File?] read2s = if concatenate
             then [concatenate_read2s.concatenated_fastq]
-            else standard_read_two
+            else read_two
         Array[File?] singletons = singleton
         Array[Array[File]] multi_read_fastqs = run_multi_read_fastqs
         Array[File?] bams = sam_dump.bam

@@ -168,14 +168,14 @@ task prefetch {
 task fasterq_dump {
     meta {
         description: "Converts an SRA file to gzipped FASTQ(s) with `fasterq-dump`"
-        help: "Reads are split with `--split-3`: Paired-End runs produce `R1` and `R2` FASTQs, plus a singleton FASTQ for any reads whose mate is missing. Single-End runs produce a single FASTQ. An exit-code of `42` indicates that no reads were present in the output FASTQs. Spots with more than two reads (e.g. with `include_technical`) produce one FASTQ per read, in spot order, in `multi_read_fastqs_gz` instead of `R1`/`R2`. An exit-code of `43` indicates that `fasterq-dump` wrote an incomplete set of numbered read files."
+        help: "Reads are split with `--split-3`: Paired-End runs produce `R1` and `R2` FASTQs, plus a singleton FASTQ for any reads whose mate is missing. Single-End runs produce a single FASTQ. An exit-code of `42` indicates that no reads were present in the output FASTQs. Spots with more than two reads, or with a technical read when `include_technical` is true, produce one FASTQ per read, in spot order, in `multi_read_fastqs_gz` instead of `R1`/`R2`. `fasterq-dump` omits zero-length reads, so these files can hold different numbers of records and are not synchronized by spot. An exit-code of `43` indicates that `fasterq-dump` wrote an incomplete set of numbered read files."
         warning: "Reference sequences that are not embedded in an aligned SRA file are fetched from NCBI, so this task may require network access."
         outputs: {
             read_one_fastq_gz: "Gzipped FASTQ file with 1st reads in pair. Only generated for Paired-End runs. Has the name `~{prefix}.R1.fastq.gz`.",
             read_two_fastq_gz: "Gzipped FASTQ file with 2nd reads in pair. Only generated for Paired-End runs. Has the name `~{prefix}.R2.fastq.gz`.",
             singleton_reads_fastq_gz: "Reads from spots missing a mate or other reads. Only generated if any exist and `output_singletons`. Named `~{prefix}.singleton.fastq.gz`.",
             single_end_reads_fastq_gz: "Gzipped FASTQ containing all reads. Only generated for Single-End runs. Has the name `~{prefix}.fastq.gz`.",
-            multi_read_fastqs_gz: "One gzipped FASTQ per read, in spot order, for runs with more than two reads per spot. Named `~{prefix}.read_<N>.fastq.gz`.",
+            multi_read_fastqs_gz: "One gzipped FASTQ per read, in spot order, for spots with >2 reads or a technical read. Named `~{prefix}.read_<N>.fastq.gz`.",
         }
     }
 
@@ -185,7 +185,7 @@ task fasterq_dump {
         prefix: "Prefix for the FASTQ files. The extensions `[,.R1,.R2,.singleton].fastq.gz` will be added."
         include_technical: {
             description: "Include technical reads (e.g. barcodes and adapters) in the output?",
-            help: "Each technical read adds a read to every spot, so runs with technical reads are output in `multi_read_fastqs_gz` rather than `R1`/`R2`.",
+            help: "Runs whose spots include a technical read are output in `multi_read_fastqs_gz` rather than `R1`/`R2`, so a technical read is never labelled as a mate.",
             tool_default: false,
         }
         output_singletons: "Output reads of Paired-End runs whose mate is missing as their own FASTQ (true) or discard them (false)?"
@@ -224,6 +224,15 @@ task fasterq_dump {
             ~{"--ngc '" + ngc + "'"} \
             --outfile "~{prefix}.fastq" \
             "~{sra}"
+
+        # With technical reads included, two read files may be one technical and
+        # one biological read. Only label them R1/R2 if both reads are biological.
+        n_bio=2
+        if ~{include_technical}; then
+            n_bio=$( (vdb-dump -R 1 -C READ_TYPE -f csv ~{"--ngc '" + ngc + "'"} \
+                "~{sra}" 2>/dev/null || true) \
+                | awk '{ n += gsub(/BIOLOGICAL/, "") } END { print n + 0 }')
+        fi
         rm -rf fasterq_tmp
 
         # `--split-3` writes `_1`/`_2` for paired reads and a plain `<prefix>.fastq`
@@ -233,7 +242,9 @@ task fasterq_dump {
         shopt -s nullglob
         : > multi_read_fastqs.txt
         numbered_reads=false
-        if [ -f "~{prefix}_3.fastq" ]; then
+        if [ -f "~{prefix}_3.fastq" ] \
+            || { [ -f "~{prefix}_1.fastq" ] && [ "$n_bio" -ne 2 ]; }
+        then
             numbered_reads=true
             n=1
             while [ -f "~{prefix}_${n}.fastq" ]; do
@@ -292,14 +303,14 @@ task fasterq_dump {
 task download_fastq {
     meta {
         description: "Downloads an SRA run with `prefetch` and converts it to gzipped FASTQ(s) with `fasterq-dump`"
-        help: "Combines the `prefetch` and `fasterq_dump` tasks so the SRA file never leaves the task; it is deleted as soon as conversion finishes. Reads are split with `--split-3`: Paired-End runs produce `R1` and `R2` FASTQs, plus a singleton FASTQ for any reads whose mate is missing. Single-End runs produce a single FASTQ. An exit-code of `42` indicates that no reads were present in the output FASTQs. Spots with more than two reads (e.g. with `include_technical`) produce one FASTQ per read, in spot order, in `multi_read_fastqs_gz` instead of `R1`/`R2`. An exit-code of `43` indicates that `fasterq-dump` wrote an incomplete set of numbered read files."
+        help: "Combines the `prefetch` and `fasterq_dump` tasks so the SRA file never leaves the task; it is deleted as soon as conversion finishes. Reads are split with `--split-3`: Paired-End runs produce `R1` and `R2` FASTQs, plus a singleton FASTQ for any reads whose mate is missing. Single-End runs produce a single FASTQ. An exit-code of `42` indicates that no reads were present in the output FASTQs. Spots with more than two reads, or with a technical read when `include_technical` is true, produce one FASTQ per read, in spot order, in `multi_read_fastqs_gz` instead of `R1`/`R2`. `fasterq-dump` omits zero-length reads, so these files can hold different numbers of records and are not synchronized by spot. An exit-code of `43` indicates that `fasterq-dump` wrote an incomplete set of numbered read files."
         warning: "This task requires network access to NCBI and is prone to failure due to network issues."
         outputs: {
             read_one_fastq_gz: "Gzipped FASTQ file with 1st reads in pair. Only generated for Paired-End runs. Has the name `~{prefix}.R1.fastq.gz`.",
             read_two_fastq_gz: "Gzipped FASTQ file with 2nd reads in pair. Only generated for Paired-End runs. Has the name `~{prefix}.R2.fastq.gz`.",
             singleton_reads_fastq_gz: "Reads from spots missing a mate or other reads. Only generated if any exist and `output_singletons`. Named `~{prefix}.singleton.fastq.gz`.",
             single_end_reads_fastq_gz: "Gzipped FASTQ containing all reads. Only generated for Single-End runs. Has the name `~{prefix}.fastq.gz`.",
-            multi_read_fastqs_gz: "One gzipped FASTQ per read, in spot order, for runs with more than two reads per spot. Named `~{prefix}.read_<N>.fastq.gz`.",
+            multi_read_fastqs_gz: "One gzipped FASTQ per read, in spot order, for spots with >2 reads or a technical read. Named `~{prefix}.read_<N>.fastq.gz`.",
         }
     }
 
@@ -313,7 +324,7 @@ task download_fastq {
         prefix: "Prefix for the FASTQ files. The extensions `[,.R1,.R2,.singleton].fastq.gz` will be added."
         include_technical: {
             description: "Include technical reads (e.g. barcodes and adapters) in the output?",
-            help: "Each technical read adds a read to every spot, so runs with technical reads are output in `multi_read_fastqs_gz` rather than `R1`/`R2`.",
+            help: "Runs whose spots include a technical read are output in `multi_read_fastqs_gz` rather than `R1`/`R2`, so a technical read is never labelled as a mate.",
             tool_default: false,
         }
         output_singletons: "Output reads of Paired-End runs whose mate is missing as their own FASTQ (true) or discard them (false)?"
@@ -366,6 +377,15 @@ task download_fastq {
             ~{"--ngc '" + ngc + "'"} \
             --outfile "~{prefix}.fastq" \
             "$sra_file"
+
+        # With technical reads included, two read files may be one technical and
+        # one biological read. Only label them R1/R2 if both reads are biological.
+        n_bio=2
+        if ~{include_technical}; then
+            n_bio=$( (vdb-dump -R 1 -C READ_TYPE -f csv ~{"--ngc '" + ngc + "'"} \
+                "$sra_file" 2>/dev/null || true) \
+                | awk '{ n += gsub(/BIOLOGICAL/, "") } END { print n + 0 }')
+        fi
         rm -rf fasterq_tmp sra_download
 
         # `--split-3` writes `_1`/`_2` for paired reads and a plain `<prefix>.fastq`
@@ -375,7 +395,9 @@ task download_fastq {
         shopt -s nullglob
         : > multi_read_fastqs.txt
         numbered_reads=false
-        if [ -f "~{prefix}_3.fastq" ]; then
+        if [ -f "~{prefix}_3.fastq" ] \
+            || { [ -f "~{prefix}_1.fastq" ] && [ "$n_bio" -ne 2 ]; }
+        then
             numbered_reads=true
             n=1
             while [ -f "~{prefix}_${n}.fastq" ]; do
@@ -454,7 +476,10 @@ task sam_dump {
         }
         use_all_cores: "Use all cores? Recommended for cloud environments."
         ncpu: "Number of cores to allocate for task"
-        modify_memory_gb: "Add to or subtract from dynamic memory allocation. Default memory is determined by the size of the inputs. Specified in GB."
+        modify_memory_gb: {
+            description: "Add to or subtract from dynamic memory allocation. Default memory is determined by the size of the inputs. Specified in GB.",
+            help: "The default is `4 + ceil(ncpu * 0.5)` GB. If `use_all_cores` gives more cores than the memory supports at 256 MB per sort thread, fewer sort threads are used.",
+        }
         modify_disk_size_gb: "Add to or subtract from dynamic disk space allocation. Default disk size is determined by the size of the inputs. Specified in GB."
     }
 
@@ -471,7 +496,8 @@ task sam_dump {
     }
 
     Float sra_size = size(sra, "GB")
-    Int memory_gb = 4 + modify_memory_gb
+    # Scale memory with cores so `samtools sort` keeps a useful buffer per thread
+    Int memory_gb = 4 + ceil(ncpu * 0.5) + modify_memory_gb
     Int disk_size_gb = ceil(sra_size * 5) + 10 + modify_disk_size_gb
 
     command <<<
@@ -502,8 +528,19 @@ task sam_dump {
             # -1 because samtools uses one more core than `--threads` specifies
             samtools_cores=$(( n_cores > 1 ? n_cores - 1 : 1 ))
             # `samtools sort -m` is per thread, so split 75% of the task's memory
-            # across every sorting thread to stay within the allocation
-            sort_mem_mb=$(( ~{memory_gb} * 1024 * 3 / 4 / (samtools_cores + 1) ))
+            # across every sorting thread. Keep at least 256 MB per thread, using
+            # fewer sort threads if needed (e.g. `use_all_cores` on a large node),
+            # so the sort neither exceeds memory nor spills thousands of temp files.
+            sort_budget_mb=$(( ~{memory_gb} * 1024 * 3 / 4 ))
+            min_sort_mem_mb=256
+            max_sort_threads=$(( sort_budget_mb / min_sort_mem_mb ))
+            if [ "$max_sort_threads" -lt 1 ]; then
+                max_sort_threads=1
+            fi
+            if [ $(( samtools_cores + 1 )) -gt "$max_sort_threads" ]; then
+                samtools_cores=$(( max_sort_threads > 1 ? max_sort_threads - 1 : 1 ))
+            fi
+            sort_mem_mb=$(( sort_budget_mb / (samtools_cores + 1) ))
             sam-dump \
                 ~{if include_unaligned then "--unaligned" else ""} \
                 ~{"--ngc '" + ngc + "'"} \
