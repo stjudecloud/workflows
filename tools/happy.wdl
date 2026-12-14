@@ -43,7 +43,10 @@ task hap_py {
         prefix: "Prefix for the output files"
         roc_feature: "Query INFO/FORMAT field used to compute ROC curves (passed to `--roc`)"
         threads: "Number of threads to use"
-        memory_gb: "RAM to allocate for the task, in GB"
+        memory_gb: {
+            description: "RAM to allocate for the task, in GB",
+            help: "The default suits a 30x whole-genome callset scored with 8 threads and the full GIAB stratification set, which peaked at 77-139 GB. Small inputs (exome callsets, single chromosomes) need far less.",
+        }
         modify_disk_size_gb: "Add to or subtract from dynamic disk space allocation. Default disk size is determined by the size of the inputs. Specified in GB."
     }
 
@@ -63,7 +66,7 @@ task hap_py {
         String prefix = basename(query_vcf, ".vcf.gz")
         String roc_feature = "QUAL"
         Int threads = 8
-        Int memory_gb = 32
+        Int memory_gb = 160
         Int modify_disk_size_gb = 0
     }
 
