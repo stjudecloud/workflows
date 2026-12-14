@@ -12,6 +12,11 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 - `compose_str_table` task in `gatk4.wdl`
 - `happy.wdl` (`hap_py`, `som_py`) and `truvari.wdl` (`bench`) for benchmarking variant calls
 - `bcftools.wdl` with a `view` task (include/exclude expressions), used to drop `ALT=*` records before `truvari.bench` in `benchmark-variant-calls`
+- `parabricks.wdl` with `fq2bam` and `deepvariant` tasks (NVIDIA Parabricks 4.8.0; GPU BWA-MEM with sorting and duplicate marking, and GPU DeepVariant)
+
+### Changed
+
+- `bwamem2.align` now passes `-K 10000000` by default (new `chunk_size` input). Without `-K`, BWA-MEM2 sizes each batch as 10,000,000 bases per thread and estimates insert sizes per batch, so alignments depended on `ncpu`. Alignments now match across thread counts, but differ slightly from earlier runs.
 
 ### Fixed
 

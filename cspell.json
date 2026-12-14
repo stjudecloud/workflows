@@ -89,6 +89,8 @@
         "NGSEP",
         "deepvariant",
         "deepsomatic",
+        "Parabricks",
+        "pbrun",
         "mutect",
         "Mutect",
         "strelka",
@@ -102,6 +104,7 @@
         "SMRTbell",
         // tool subcommands & flags
         "flagstat",
+        "mapfile",
         "markdup",
         "markdups",
         "mkdup",
@@ -356,6 +359,8 @@
         "filelock",
         "containall",
         "ncpu",
+        "ngpu",
+        "nvcr",
         "libexec"
     ],
     "ignorePaths": [

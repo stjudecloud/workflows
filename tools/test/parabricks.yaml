@@ -1,0 +1,74 @@
+fq2bam:
+  - name: works
+    tags: [gpu]
+    inputs:
+      read_one_fastqs_gz:
+        - [fastqs/test_R1.fq.gz]
+      read_two_fastqs_gz:
+        - [fastqs/test_R2.fq.gz]
+      read_groups:
+        - ["@RG\\tID:test\\tSM:test\\tPL:ILLUMINA\\tLB:test\\tPU:test"]
+      bwa_db_tar_gz:
+        - reference/GRCh38.chrY_chrM.bwa_db.tar.gz
+      reference_fasta_index:
+        - reference/GRCh38.chrY_chrM.fa.fai
+      prefix:
+        - test
+  - name: two_read_groups
+    tags: [gpu]
+    inputs:
+      read_one_fastqs_gz:
+        - [fastqs/test_R1.fq.gz, fastqs/random10k.r1.fq.gz]
+      read_two_fastqs_gz:
+        - [fastqs/test_R2.fq.gz, fastqs/random10k.r2.fq.gz]
+      read_groups:
+        - ["@RG\\tID:test\\tSM:test\\tPL:ILLUMINA\\tLB:test\\tPU:test",
+           "@RG\\tID:random\\tSM:test\\tPL:ILLUMINA\\tLB:test\\tPU:random"]
+      bwa_db_tar_gz:
+        - reference/GRCh38.chrY_chrM.bwa_db.tar.gz
+      reference_fasta_index:
+        - reference/GRCh38.chrY_chrM.fa.fai
+      prefix:
+        - test
+  - name: mismatched_lengths
+    tags: [gpu]
+    inputs:
+      read_one_fastqs_gz:
+        - [fastqs/test_R1.fq.gz, fastqs/random10k.r1.fq.gz]
+      read_two_fastqs_gz:
+        - [fastqs/test_R2.fq.gz]
+      read_groups:
+        - ["@RG\\tID:test\\tSM:test\\tPL:ILLUMINA\\tLB:test\\tPU:test"]
+      bwa_db_tar_gz:
+        - reference/GRCh38.chrY_chrM.bwa_db.tar.gz
+      reference_fasta_index:
+        - reference/GRCh38.chrY_chrM.fa.fai
+      prefix:
+        - test
+    assertions:
+      exit_code: 1
+deepvariant:
+  - name: works
+    tags: [gpu]
+    inputs:
+      reference_fasta:
+        - reference/GRCh38.chrY_chrM.fa
+      reference_fasta_index:
+        - reference/GRCh38.chrY_chrM.fa.fai
+      bam:
+        - bams/test.bwa_aln_pe.chrY_chrM.bam
+      bam_index:
+        - bams/test.bwa_aln_pe.chrY_chrM.bam.bai
+  - name: no_gvcf
+    tags: [gpu]
+    inputs:
+      reference_fasta:
+        - reference/GRCh38.chrY_chrM.fa
+      reference_fasta_index:
+        - reference/GRCh38.chrY_chrM.fa.fai
+      bam:
+        - bams/test.bwa_aln_pe.chrY_chrM.bam
+      bam_index:
+        - bams/test.bwa_aln_pe.chrY_chrM.bam.bai
+      gvcf:
+        - false

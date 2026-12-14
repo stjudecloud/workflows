@@ -18,6 +18,10 @@ task align {
         skip_mate_rescue: "If true, skip mate rescue for paired-end reads"
         seed_length: "Seed value for the BWA-MEM2 aligner"
         min_score: "Minimum score threshold for reporting alignments"
+        chunk_size: {
+            description: "Number of input bases to process per batch (`-K`)",
+            help: "Paired-end insert size statistics are estimated per batch, so the alignments depend on the batch size. Without `-K`, BWA-MEM2 uses 10,000,000 bases per thread, which makes the output depend on `ncpu`. The fixed default gives the same alignments regardless of thread count, and is the value NVIDIA Parabricks `fq2bam` documents for matching CPU output.",
+        }
         ncpu: "Number of threads to use for alignment"
         modify_disk_size_gb: "Additional disk space to allocate (in GB)"
         modify_memory_gb: "Add to or subtract from dynamic memory allocation. Default memory is determined by the number of cores. Specified in GB."
@@ -34,6 +38,7 @@ task align {
         Boolean skip_mate_rescue = false
         Int seed_length = 19
         Int min_score = 30
+        Int chunk_size = 10000000
         Int ncpu = 4
         Int modify_disk_size_gb = 0
         Int modify_memory_gb = 0
@@ -56,6 +61,7 @@ task align {
             -R "~{read_group}" \
             -k ~{seed_length} \
             -T ~{min_score} \
+            -K ~{chunk_size} \
             ~{if smart_pairing then "-p" else ""} \
             ~{if skip_mate_rescue then "-S" else ""} \
             bwa_db/"$PREFIX" \
