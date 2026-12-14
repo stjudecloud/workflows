@@ -15,15 +15,15 @@ view:
           - Name: test.chrY.sv.no_star.vcf.gz
         filtered_vcf_index:
           - Name: test.chrY.sv.no_star.vcf.gz.tbi
-  - name: include_deletions
+  - name: include_star_alleles
     inputs:
       vcf:
         - vcfs/test.chrY.sv.vcf.gz
       include:
-        - INFO/SVTYPE="DEL"
+        - ALT="*"
     assertions:
       stderr:
-        - kept 4 records
+        - kept 1 records
       outputs:
         filtered_vcf:
           - Name: test.chrY.sv.filtered.vcf.gz
@@ -32,7 +32,7 @@ view:
       vcf:
         - vcfs/test.chrY.sv.vcf.gz
       include:
-        - INFO/SVTYPE="DEL"
+        - ALT="*"
       exclude:
         - ALT="*"
     assertions:
