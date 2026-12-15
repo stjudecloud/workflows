@@ -1,6 +1,6 @@
 version 1.4
 
-import "../../tools/mutect2.wdl" as mutect2_task
+import "../../tools/mutect2/mutect2.wdl" as mutect2_task
 
 workflow mutect2 {
     meta {

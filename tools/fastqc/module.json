@@ -1,0 +1,25 @@
+{
+    "name": "fastqc",
+    "license": "MIT",
+    "authors": [
+        "St. Jude Cloud Team <support@stjude.cloud>"
+    ],
+    "description": "WDL tasks wrapping FastQC",
+    "repository": "https://github.com/stjudecloud/workflows",
+    "homepage": "https://stjudecloud.github.io/workflows/",
+    "entrypoint": "fastqc.wdl",
+    "exclude": [
+        "test/**"
+    ],
+    "tools": [
+        {
+            "name": "fastqc",
+            "version": "0.12.1",
+            "license": "GPL-3.0-only",
+            "url": "https://www.bioinformatics.babraham.ac.uk/projects/fastqc/",
+            "ids": [
+                "biotools:fastqc"
+            ]
+        }
+    ]
+}

@@ -1,8 +1,8 @@
 version 1.4
 
-import "../../tools/picard.wdl"
+import "../../tools/picard/picard.wdl"
 import "../../tools/samtools/samtools.wdl"
-import "../../tools/util.wdl"
+import "../../tools/util/util.wdl"
 
 workflow gatk_reference {
     meta {

@@ -7,8 +7,8 @@
 ## input BAM has been duplicate marked or not.
 version 1.4
 
-import "../../tools/mosdepth.wdl"
-import "../../tools/picard.wdl"
+import "../../tools/mosdepth/mosdepth.wdl"
+import "../../tools/picard/picard.wdl"
 import "../../tools/samtools/samtools.wdl"
 
 workflow markdups_post {

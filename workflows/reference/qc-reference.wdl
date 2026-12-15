@@ -1,7 +1,7 @@
 version 1.4
 
-import "../../tools/kraken2.wdl"
-import "../../tools/util.wdl"
+import "../../tools/kraken2/kraken2.wdl"
+import "../../tools/util/util.wdl"
 
 workflow qc_reference {
     meta {

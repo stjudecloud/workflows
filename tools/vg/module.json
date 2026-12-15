@@ -1,0 +1,25 @@
+{
+    "name": "vg",
+    "license": "MIT",
+    "authors": [
+        "St. Jude Cloud Team <support@stjude.cloud>"
+    ],
+    "description": "WDL tasks wrapping vg for variation graph analysis",
+    "repository": "https://github.com/stjudecloud/workflows",
+    "homepage": "https://stjudecloud.github.io/workflows/",
+    "entrypoint": "vg.wdl",
+    "exclude": [
+        "test/**"
+    ],
+    "tools": [
+        {
+            "name": "vg",
+            "version": "1.70.0",
+            "license": "MIT",
+            "url": "https://github.com/vgteam/vg",
+            "ids": [
+                "biotools:vg"
+            ]
+        }
+    ]
+}

@@ -1,0 +1,25 @@
+{
+    "name": "htseq",
+    "license": "MIT",
+    "authors": [
+        "St. Jude Cloud Team <support@stjude.cloud>"
+    ],
+    "description": "WDL tasks wrapping HTSeq for read counting",
+    "repository": "https://github.com/stjudecloud/workflows",
+    "homepage": "https://stjudecloud.github.io/workflows/",
+    "entrypoint": "htseq.wdl",
+    "exclude": [
+        "test/**"
+    ],
+    "tools": [
+        {
+            "name": "htseq",
+            "version": "2.0.5",
+            "license": "GPL-3.0-only",
+            "url": "https://github.com/htseq/htseq",
+            "ids": [
+                "biotools:htseq"
+            ]
+        }
+    ]
+}

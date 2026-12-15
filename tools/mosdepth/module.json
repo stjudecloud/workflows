@@ -1,0 +1,25 @@
+{
+    "name": "mosdepth",
+    "license": "MIT",
+    "authors": [
+        "St. Jude Cloud Team <support@stjude.cloud>"
+    ],
+    "description": "WDL tasks wrapping mosdepth for coverage calculation",
+    "repository": "https://github.com/stjudecloud/workflows",
+    "homepage": "https://stjudecloud.github.io/workflows/",
+    "entrypoint": "mosdepth.wdl",
+    "exclude": [
+        "test/**"
+    ],
+    "tools": [
+        {
+            "name": "mosdepth",
+            "version": "0.3.6",
+            "license": "MIT",
+            "url": "https://github.com/brentp/mosdepth",
+            "ids": [
+                "biotools:mosdepth"
+            ]
+        }
+    ]
+}

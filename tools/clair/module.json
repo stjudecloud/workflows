@@ -1,0 +1,28 @@
+{
+    "name": "clair",
+    "license": "MIT",
+    "authors": [
+        "St. Jude Cloud Team <support@stjude.cloud>"
+    ],
+    "description": "WDL tasks wrapping Clair3 and ClairS for variant calling",
+    "repository": "https://github.com/stjudecloud/workflows",
+    "homepage": "https://stjudecloud.github.io/workflows/",
+    "entrypoint": "clair.wdl",
+    "exclude": [
+        "test/**"
+    ],
+    "tools": [
+        {
+            "name": "clair3",
+            "version": "2.0.3",
+            "license": "BSD-3-Clause",
+            "url": "https://github.com/HKU-BAL/Clair3"
+        },
+        {
+            "name": "clairs",
+            "version": "0.5.1",
+            "license": "BSD-3-Clause",
+            "url": "https://github.com/HKU-BAL/ClairS"
+        }
+    ]
+}

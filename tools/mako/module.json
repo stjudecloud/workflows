@@ -1,0 +1,22 @@
+{
+    "name": "mako",
+    "license": "MIT",
+    "authors": [
+        "St. Jude Cloud Team <support@stjude.cloud>"
+    ],
+    "description": "WDL tasks wrapping mako for BAM sorting",
+    "repository": "https://github.com/stjudecloud/workflows",
+    "homepage": "https://stjudecloud.github.io/workflows/",
+    "entrypoint": "mako.wdl",
+    "exclude": [
+        "test/**"
+    ],
+    "tools": [
+        {
+            "name": "mako",
+            "version": "0.1.7",
+            "license": "MIT",
+            "url": "https://github.com/fg-labs/mako"
+        }
+    ]
+}

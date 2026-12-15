@@ -1,0 +1,25 @@
+{
+    "name": "bwa",
+    "license": "MIT",
+    "authors": [
+        "St. Jude Cloud Team <support@stjude.cloud>"
+    ],
+    "description": "WDL tasks wrapping BWA for short-read alignment",
+    "repository": "https://github.com/stjudecloud/workflows",
+    "homepage": "https://stjudecloud.github.io/workflows/",
+    "entrypoint": "bwa.wdl",
+    "exclude": [
+        "test/**"
+    ],
+    "tools": [
+        {
+            "name": "bwa",
+            "version": "0.7.17",
+            "license": "GPL-3.0-only",
+            "url": "https://github.com/lh3/bwa",
+            "ids": [
+                "biotools:bwa"
+            ]
+        }
+    ]
+}

@@ -1,11 +1,11 @@
 version 1.4
 
-import "../../tools/deeptools.wdl"
-import "../../tools/fastp.wdl" as fp
-import "../../tools/htseq.wdl"
-import "../../tools/ngsderive.wdl"
-import "../../tools/star.wdl"
-import "../../tools/util.wdl"
+import "../../tools/deeptools/deeptools.wdl"
+import "../../tools/fastp/fastp.wdl" as fp
+import "../../tools/htseq/htseq.wdl"
+import "../../tools/ngsderive/ngsderive.wdl"
+import "../../tools/star/star.wdl"
+import "../../tools/util/util.wdl"
 import "../general/alignment-post.wdl" as alignment_post_wf
 
 workflow rnaseq_core {

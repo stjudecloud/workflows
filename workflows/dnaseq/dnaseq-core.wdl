@@ -1,11 +1,11 @@
 ## **WARNING:** this workflow is experimental! Use at your own risk!
 version 1.4
 
-import "../../tools/bwa.wdl"
-import "../../tools/fastp.wdl" as fp
-import "../../tools/picard.wdl"
+import "../../tools/bwa/bwa.wdl"
+import "../../tools/fastp/fastp.wdl" as fp
+import "../../tools/picard/picard.wdl"
 import "../../tools/samtools/samtools.wdl"
-import "../../tools/util.wdl"
+import "../../tools/util/util.wdl"
 import "../general/samtools-merge.wdl" as samtools_merge_wf
 
 workflow dnaseq_core_experimental {

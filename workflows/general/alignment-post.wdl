@@ -1,7 +1,7 @@
 version 1.4
 
-import "../../tools/md5sum.wdl"
-import "../../tools/picard.wdl"
+import "../../tools/md5sum/md5sum.wdl"
+import "../../tools/picard/picard.wdl"
 import "../../tools/samtools/samtools.wdl"
 import "https://raw.githubusercontent.com/stjude/XenoCP/4.0.0-alpha/wdl/workflows/xenocp.wdl"
     as xenocp_wf

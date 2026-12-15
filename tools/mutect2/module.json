@@ -1,0 +1,25 @@
+{
+    "name": "mutect2",
+    "license": "MIT",
+    "authors": [
+        "St. Jude Cloud Team <support@stjude.cloud>"
+    ],
+    "description": "WDL tasks wrapping GATK Mutect2 for somatic variant calling",
+    "repository": "https://github.com/stjudecloud/workflows",
+    "homepage": "https://stjudecloud.github.io/workflows/",
+    "entrypoint": "mutect2.wdl",
+    "exclude": [
+        "test/**"
+    ],
+    "tools": [
+        {
+            "name": "gatk",
+            "version": "4.6.2.0",
+            "license": "Apache-2.0",
+            "url": "https://gatk.broadinstitute.org",
+            "ids": [
+                "biotools:gatk"
+            ]
+        }
+    ]
+}
