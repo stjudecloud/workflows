@@ -1,8 +1,8 @@
 version 1.4
 
-import "../../data_structures/read_group.wdl"
+import "../../data_structures/read_group/read_group.wdl"
 import "../../tools/picard.wdl"
-import "../../tools/samtools.wdl"
+import "../../tools/samtools/samtools.wdl"
 import "../general/bam-to-fastqs.wdl" as bam_to_fastqs_wf
 import "./rnaseq-core.wdl" as rnaseq_core_wf
 

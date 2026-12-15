@@ -35,7 +35,7 @@ workflow rnaseq_core {
         read_two_fastqs_gz: "Input gzipped FASTQ format file(s) with 2nd read in pair to align"
         read_groups: {
             description: "An array of `String`s where each `String` corresponds to one read group.",
-            warning: "You should not write this input manually, but instead rely on the `ReadGroup` struct defined in `data_structures/read_group.wdl` and the utility workflow `read_group_to_string` with `format_as_sam_record = false`.",
+            warning: "You should not write this input manually, but instead rely on the `ReadGroup` struct defined in `data_structures/read_group/read_group.wdl` and the utility workflow `read_group_to_string` with `format_as_sam_record = false`.",
         }
         strandedness: {
             description: "Strandedness protocol of the RNA-Seq experiment. If unspecified, strandedness will be inferred by `ngsderive`.",

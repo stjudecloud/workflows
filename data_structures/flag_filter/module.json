@@ -1,0 +1,14 @@
+{
+    "name": "flag_filter",
+    "license": "MIT",
+    "authors": [
+        "St. Jude Cloud Team <support@stjude.cloud>"
+    ],
+    "description": "FlagFilter struct and tasks for validating SAM flag filters",
+    "repository": "https://github.com/stjudecloud/workflows",
+    "homepage": "https://stjudecloud.github.io/workflows/",
+    "entrypoint": "flag_filter.wdl",
+    "exclude": [
+        "test/**"
+    ]
+}

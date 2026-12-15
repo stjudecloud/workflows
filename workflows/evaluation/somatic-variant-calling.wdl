@@ -1,6 +1,6 @@
 version 1.4
 
-import "../../data_structures/read_group.wdl"
+import "../../data_structures/read_group/read_group.wdl"
 import "../../tools/clair.wdl"
 import "../../tools/deepvariant.wdl"
 import "../../tools/manta.wdl"

@@ -1,7 +1,7 @@
 ## **WARNING:** this workflow is experimental! Use at your own risk!
 version 1.4
 
-import "../../data_structures/read_group.wdl"
+import "../../data_structures/read_group/read_group.wdl"
 import "../../tools/fq.wdl"
 import "./dnaseq-core.wdl" as dnaseq_core_wf
 import "./dnaseq-standard.wdl" as dnaseq_standard
@@ -26,7 +26,7 @@ workflow dnaseq_standard_fastq_experimental {
         read_two_fastqs_gz: "Input gzipped FASTQ format file(s) with 2nd read in pair to align"
         read_groups: {
             description: "An Array of structs defining read groups to include in the harmonized BAM. Must correspond to input FASTQs. ",
-            warning: "Each read group ID must be contained in the basename of a pair of FASTQ files. This requirement means the length of `read_groups` must equal the length of `read_one_fastqs_gz` and the length of `read_two_fastqs_gz`. Only the `ID` field is required, and it must be unique for each read group defined. See data_structures/read_group.wdl for help formatting your input JSON.",
+            warning: "Each read group ID must be contained in the basename of a pair of FASTQ files. This requirement means the length of `read_groups` must equal the length of `read_one_fastqs_gz` and the length of `read_two_fastqs_gz`. Only the `ID` field is required, and it must be unique for each read group defined. See data_structures/read_group/read_group.wdl for help formatting your input JSON.",
             external_help: "https://samtools.github.io/hts-specs/SAMv1.pdf",
         }
         prefix: {

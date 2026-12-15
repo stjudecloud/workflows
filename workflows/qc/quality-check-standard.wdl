@@ -1,6 +1,6 @@
 version 1.4
 
-import "../../data_structures/flag_filter.wdl"
+import "../../data_structures/flag_filter/flag_filter.wdl"
 import "../../tools/fastp.wdl" as fp
 import "../../tools/fq.wdl"
 import "../../tools/kraken2.wdl"
@@ -11,7 +11,7 @@ import "../../tools/multiqc.wdl" as multiqc_tasks
 import "../../tools/ngsderive.wdl"
 import "../../tools/picard.wdl"
 import "../../tools/qualimap.wdl"
-import "../../tools/samtools.wdl"
+import "../../tools/samtools/samtools.wdl"
 import "../../tools/util.wdl"
 import "./markdups-post.wdl" as markdups_post_wf
 
@@ -69,11 +69,11 @@ workflow quality_check_standard {
         standard_filter: {
             description: "Filter to apply to the input BAM while converting to FASTQ, before running Kraken2 and `librarian` (if `run_librarian == true`).",
             warning: "If you have set `run_librarian` to `true`, we **strongly** recommend leaving this filter at the default value. `librarian` is trained on a specific set of reads, and changing this filter may produce nonsensical results. These filters can be tricky to configure; please read documentation thoroughly before changing the defaults.",
-            help: "This is a `FlagFilter` object (see ../../data_structures/flag_filter.wdl for more information). By default, it will **remove secondary and supplementary reads** from the created FASTQs.",
+            help: "This is a `FlagFilter` object (see data_structures/flag_filter/flag_filter.wdl for more information). By default, it will **remove secondary and supplementary reads** from the created FASTQs.",
         }
         comparative_filter: {
             description: "Filter to apply to the input BAM while performing a second FASTQ conversion, before running Kraken2 another time.",
-            help: "This is a `FlagFilter` object (see ../../data_structures/flag_filter.wdl for more information). By default, it will **remove unmapped, secondary, and supplementary reads** from the created FASTQs.",
+            help: "This is a `FlagFilter` object (see data_structures/flag_filter/flag_filter.wdl for more information). By default, it will **remove unmapped, secondary, and supplementary reads** from the created FASTQs.",
             warning: "These filters can be tricky to configure; please read documentation thoroughly before changing the defaults.",
         }
         prefix: "Prefix for all results files"

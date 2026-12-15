@@ -1,10 +1,10 @@
 version 1.4
 
-import "../../data_structures/read_group.wdl" as read_group_ds
+import "../../data_structures/read_group/read_group.wdl" as read_group_ds
 import "../../tools/bwa.wdl" as bwa
 import "../../tools/bwamem2.wdl" as bwamem2
 import "../../tools/minimap2.wdl" as minimap2
-import "../../tools/samtools.wdl" as samtools
+import "../../tools/samtools/samtools.wdl" as samtools
 import "../../tools/vg.wdl" as vg
 import "../general/alignment-post.wdl" as alignment_post
 

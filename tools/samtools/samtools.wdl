@@ -1,7 +1,20 @@
 ## [Homepage](http://samtools.sourceforge.net/)
 version 1.4
 
-import "../data_structures/flag_filter.wdl"
+## A set of 4 possible SAM flag filters (see `data_structures/flag_filter/` for full documentation).
+##
+## This is an identical copy of the `FlagFilter` struct in the `flag_filter` module,
+## kept in sync by `developer_scripts/check_modules.py`.
+struct FlagFilter {
+    ## Corresponds to `samtools -f`
+    String include_if_all
+    ## Corresponds to `samtools -F`
+    String exclude_if_any
+    ## Corresponds to `samtools --rf`
+    String include_if_any
+    ## Corresponds to `samtools -G`
+    String exclude_if_all
+}
 
 #@ except: EmptyOutputs
 task quickcheck {
@@ -426,7 +439,7 @@ task filter {
 
     parameter_meta {
         bam: "Input BAM format file to filter"
-        bitwise_filter: "A set of 4 possible read filters to apply. This is a `FlagFilter` object (see ../data_structures/flag_filter.wdl for more information)."
+        bitwise_filter: "A set of 4 possible read filters to apply. This is a `FlagFilter` object (see `data_structures/flag_filter/` for more information)."
         prefix: "Prefix for the filtered BAM file. The extension `.bam` will be added."
         use_all_cores: {
             description: "Use all cores? Recommended for cloud environments.",
@@ -791,7 +804,7 @@ task bam_to_fastq {
         bam: "Input BAM format file to convert to FASTQ(s)"
         bitwise_filter: {
             description: "A set of 4 possible read filters to apply during conversion to FASTQ.",
-            help: "This is a `FlagFilter` object (see ../data_structures/flag_filter.wdl for more information). By default, it will **remove secondary and supplementary reads** from the output FASTQs.",
+            help: "This is a `FlagFilter` object (see `data_structures/flag_filter/` for more information). By default, it will **remove secondary and supplementary reads** from the output FASTQs.",
         }
         prefix: "Prefix for the collated BAM and FASTQ files. The extensions `.collated.bam` and `[,.R1,.R2,.singleton].fastq.gz` will be added."
         paired_end: {

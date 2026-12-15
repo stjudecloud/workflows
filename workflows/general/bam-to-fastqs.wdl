@@ -1,7 +1,7 @@
 version 1.4
 
 import "../../tools/fq.wdl"
-import "../../tools/samtools.wdl"
+import "../../tools/samtools/samtools.wdl"
 import "../../tools/util.wdl"
 
 workflow bam_to_fastqs {

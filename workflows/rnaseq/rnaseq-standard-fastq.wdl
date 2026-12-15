@@ -1,6 +1,6 @@
 version 1.4
 
-import "../../data_structures/read_group.wdl"
+import "../../data_structures/read_group/read_group.wdl"
 import "../../tools/fq.wdl"
 import "./rnaseq-core.wdl" as rnaseq_core_wf
 import "./rnaseq-standard.wdl" as rnaseq_standard
@@ -33,7 +33,7 @@ workflow rnaseq_standard_fastq {
         read_groups: {
             description: "An Array of structs defining read groups to include in the harmonized BAM",
             help: "Must correspond to input FASTQs. Each read group ID must be contained in the basename of a FASTQ file or pair of FASTQ files if Paired-End. This requirement means the length of `read_groups` must equal the length of `read_one_fastqs_gz` and the length of `read_two_fastqs_gz` if non-zero. Only the `ID` field is required, and it must be unique for each read group defined.",
-            warning: "See `data_structures/read_group.wdl` for more information and help formatting your input JSON.",
+            warning: "See `data_structures/read_group/read_group.wdl` for more information and help formatting your input JSON.",
         }
         contaminant_db: "A compressed reference database corresponding to the aligner chosen with `xenocp_aligner` for the contaminant genome"
         prefix: {

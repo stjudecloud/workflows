@@ -1,0 +1,14 @@
+{
+    "name": "read_group",
+    "license": "MIT",
+    "authors": [
+        "St. Jude Cloud Team <support@stjude.cloud>"
+    ],
+    "description": "ReadGroup struct and tasks for constructing and validating read groups",
+    "repository": "https://github.com/stjudecloud/workflows",
+    "homepage": "https://stjudecloud.github.io/workflows/",
+    "entrypoint": "read_group.wdl",
+    "exclude": [
+        "test/**"
+    ]
+}
