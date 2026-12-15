@@ -38,6 +38,19 @@ jobs:
           fi
         done
         exit $EXITCODE
+  module_check:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+    - uses: stjude-rust-labs/setup-sprocket@v1
+      with:
+        github-token: ${{ github.token }}
+    - name: Install checker dependencies
+      run: pip install jsonschema
+    - name: Test module checker
+      run: python3 -m unittest discover -s developer_scripts/tests -v
+    - name: Check module structure
+      run: python3 developer_scripts/check_modules.py
   docker_pull_check:
     runs-on: ubuntu-latest
     steps:
