@@ -1,5 +1,5 @@
 ## [Homepage](https://github.com/htseq/htseq)
-version 1.3
+version 1.4
 
 task count {
     meta {

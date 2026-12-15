@@ -1,4 +1,4 @@
-version 1.3
+version 1.4
 
 import "../../tools/gatk4.wdl"
 import "../../tools/picard.wdl"

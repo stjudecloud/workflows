@@ -1,4 +1,4 @@
-version 1.3
+version 1.4
 
 # [ClairS pre-trained models](https://github.com/HKU-BAL/ClairS#pre-trained-models)
 #

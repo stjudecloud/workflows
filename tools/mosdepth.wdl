@@ -1,5 +1,5 @@
 ## [Homepage](https://github.com/brentp/mosdepth)
-version 1.3
+version 1.4
 
 task coverage {
     meta {

@@ -1,4 +1,4 @@
-version 1.3
+version 1.4
 
 import "../../tools/md5sum.wdl"
 import "../../tools/picard.wdl"

@@ -1,5 +1,5 @@
 ## [Homepage](https://github.com/stjudecloud/ngsderive)
-version 1.3
+version 1.4
 
 task strandedness {
     meta {

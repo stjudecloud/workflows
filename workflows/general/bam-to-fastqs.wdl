@@ -1,4 +1,4 @@
-version 1.3
+version 1.4
 
 import "../../tools/fq.wdl"
 import "../../tools/samtools.wdl"

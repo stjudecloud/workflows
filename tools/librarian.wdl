@@ -1,5 +1,5 @@
 ## # librarian
-version 1.3
+version 1.4
 
 task librarian {
     meta {

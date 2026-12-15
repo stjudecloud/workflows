@@ -1,4 +1,4 @@
-version 1.3
+version 1.4
 
 import "../../data_structures/read_group.wdl"
 import "../../tools/clair.wdl"

@@ -1,5 +1,5 @@
 ## [Homepage](http://samtools.sourceforge.net/)
-version 1.3
+version 1.4
 
 import "../data_structures/flag_filter.wdl"
 

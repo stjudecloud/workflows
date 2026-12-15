@@ -1,4 +1,4 @@
-version 1.3
+version 1.4
 
 # [minimap2 preset options](https://lh3.github.io/minimap2/minimap2.html#8)
 #

@@ -1,4 +1,4 @@
-version 1.3
+version 1.4
 
 ## Read group as defined in the SAM specification.
 #@ except: NamingConvention

@@ -1,5 +1,5 @@
 ## [Homepage](https://github.com/stjude-rust-labs/fq)
-version 1.3
+version 1.4
 
 #@ except: EmptyOutputs
 task fqlint {

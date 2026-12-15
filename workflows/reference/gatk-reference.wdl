@@ -1,4 +1,4 @@
-version 1.3
+version 1.4
 
 import "../../tools/picard.wdl"
 import "../../tools/samtools.wdl"

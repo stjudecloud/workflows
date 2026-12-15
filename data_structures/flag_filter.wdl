@@ -42,7 +42,7 @@
 ## and them being `true` may indicate that the read is of low quality and
 ## should be excluded.
 
-version 1.3
+version 1.4
 
 ## A struct to represent the filtering flags used in various `samtools` commands.
 ##

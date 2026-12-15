@@ -1,4 +1,4 @@
-version 1.3
+version 1.4
 
 # [mako sort orders](https://github.com/fg-labs/mako#sort-orders)
 #

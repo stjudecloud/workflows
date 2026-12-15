@@ -1,4 +1,4 @@
-version 1.3
+version 1.4
 
 import "../../tools/mutect2.wdl" as mutect2_task
 
