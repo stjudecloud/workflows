@@ -25,6 +25,7 @@
         "oneline",
         "stdlib",
         "unpushed",
+        "worktree",
         // people / orgs
         "kartva",
         "Šošić",

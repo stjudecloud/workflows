@@ -160,6 +160,8 @@ workflow rnaseq_core {
         Int chim_score_drop_max = 30
     }
 
+    # Looked up with a strandedness string derived at runtime, so a struct cannot replace it.
+    #@ except: StructOverMap
     Map[String, String] htseq_strandedness_mapping = {
         "Stranded-Reverse": "reverse",
         "Stranded-Forward": "yes",
