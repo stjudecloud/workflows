@@ -45,12 +45,15 @@ jobs:
     - uses: stjude-rust-labs/setup-sprocket@v1
       with:
         github-token: ${{ github.token }}
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.13"
     - name: Install checker dependencies
-      run: pip install jsonschema
+      run: python -m pip install jsonschema
     - name: Test module checker
-      run: python3 -m unittest discover -s developer_scripts/tests -v
+      run: python -m unittest discover -s developer_scripts/tests -v
     - name: Check module structure
-      run: python3 developer_scripts/check_modules.py
+      run: python developer_scripts/check_modules.py --consumer-check
   docker_pull_check:
     runs-on: ubuntu-latest
     steps:

@@ -78,7 +78,7 @@ We have some opinionated rules and guidelines we use while writing WDL for this 
   - A new tool goes in `tools/<name>/` with `module.json`, `<name>.wdl` (set as the module's `entrypoint`), `CHANGELOG.md` (starting with `## Unreleased`), and tests in `test/<name>.yaml`. Data structures follow the same layout under `data_structures/<name>/`.
   - `module.json` has no `version` field; module versions come from Git tags (`tools/<name>/vX.Y.Z`). List each wrapped tool in `tools[]` with its version and SPDX license.
   - Record every change in the module's own `CHANGELOG.md` under `## Unreleased`.
-  - For now, modules declare no `dependencies`, and a module may only import files inside its own directory. `developer_scripts/check_modules.py` enforces these rules in CI.
+  - For now, modules declare no `dependencies`, and a module may only import files inside its own directory. `developer_scripts/check_modules.py --consumer-check` enforces these rules in CI (it also locks and checks a scratch module that depends on every module, which catches invalid SPDX licenses and imports that escape a module).
 - While WDL allows embedded scripts in the `command` block sections, this repository requires scripts (e.g. R, Python) to be separate and placed in the `scripts` folder. The relevant Docker image build for your task should then include the script during the build so the task can access it. This separation of concerns improves the developer experience by improving syntax highlighting in the WDL document and enabling linting and formatting checks for the scripting languages.
 
 ## FAQs

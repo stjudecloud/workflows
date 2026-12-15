@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Check the WDL module structure of this repository.
 
-Every directory under `tools/` and `data_structures/` that contains a
-`module.json` is a module root. See design/2026-12-15-wdl-modules-design.md.
+Every immediate subdirectory of `tools/` and `data_structures/` is a module
+root. See design/2026-12-15-wdl-modules-design.md.
 
-Usage: check_modules.py [--root DIR] [--schema FILE]
+Usage: check_modules.py [--root DIR] [--schema FILE] [--consumer-check]
 
 Without `--schema`, the manifest schema is read from `sprocket dev module schema`.
+`--consumer-check` also builds a scratch module that depends on every module by
+local path and runs `sprocket dev module lock` and `sprocket check` on it. This
+catches problems only a consumer sees, such as invalid SPDX licenses or quoted
+imports that escape a module root.
 Exits 0 when clean, 1 otherwise; prints one `<relative path>: <message>` line
 per problem.
 """
@@ -17,6 +21,7 @@ import argparse
 import json
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 import jsonschema
@@ -38,7 +43,13 @@ def find_module_roots(root: Path) -> list[Path]:
     for parent in MODULE_PARENTS:
         base = root / parent
         if base.is_dir():
-            roots.extend(sorted(p.parent for p in base.glob("*/module.json")))
+            roots.extend(
+                sorted(
+                    p
+                    for p in base.iterdir()
+                    if p.is_dir() and not p.name.startswith(".")
+                )
+            )
     return roots
 
 
@@ -120,6 +131,48 @@ def check_no_flat_files(root: Path) -> list[str]:
     return errors
 
 
+def check_no_stray_manifests(root: Path) -> list[str]:
+    stray = [root / "module.json"] if (root / "module.json").exists() else []
+    workflows = root / "workflows"
+    if workflows.is_dir():
+        stray.extend(sorted(workflows.rglob("module.json")))
+    return [
+        f"{rel(p, root)}: module.json is not allowed here; only "
+        f"{' and '.join(f'`{d}/<name>/`' for d in MODULE_PARENTS)} are modules"
+        for p in stray
+    ]
+
+
+def consumer_check(root: Path, modules: list[Path]) -> list[str]:
+    def failure(cmd: str, output: str) -> list[str]:
+        lines = [f"consumer check: `{cmd}` failed"]
+        lines.extend(f"consumer check:   {ln}" for ln in output.splitlines() if ln)
+        return lines
+
+    with tempfile.TemporaryDirectory() as tmp:
+        consumer = Path(tmp)
+        manifest = {
+            "name": "consumer",
+            "license": "MIT",
+            "dependencies": {m.name: {"path": str(m)} for m in modules},
+        }
+        (consumer / "module.json").write_text(json.dumps(manifest, indent=4))
+        imports = "".join(f"import {m.name}\n" for m in modules)
+        (consumer / "index.wdl").write_text(
+            f"version 1.4\n\n{imports}\nworkflow consumer {{}}\n"
+        )
+        for cmd in (
+            ["sprocket", "dev", "module", "lock"],
+            ["sprocket", "check", "index.wdl"],
+        ):
+            result = subprocess.run(
+                cmd, cwd=consumer, capture_output=True, text=True, check=False
+            )
+            if result.returncode != 0:
+                return failure(" ".join(cmd), result.stdout + result.stderr)
+    return []
+
+
 def extract_struct(text: str, name: str) -> str | None:
     start = text.find(f"struct {name} {{")
     if start == -1:
@@ -175,13 +228,23 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--root", default=".", help="repository root")
     parser.add_argument("--schema", help="module.json JSON schema file")
+    parser.add_argument(
+        "--consumer-check",
+        action="store_true",
+        help="also lock and check a scratch module depending on every module",
+    )
     args = parser.parse_args(argv)
 
     root = Path(args.root).resolve()
     schema = load_schema(args.schema)
 
     errors: list[str] = []
+    valid_modules: list[Path] = []
     for module in find_module_roots(root):
+        if not (module / "module.json").is_file():
+            errors.append(f"{rel(module, root)}: missing module.json")
+            continue
+        valid_modules.append(module)
         manifest, load_errors = load_manifest(module, root)
         errors.extend(load_errors)
         if manifest is not None:
@@ -193,6 +256,9 @@ def main(argv: list[str] | None = None) -> int:
         errors.extend(check_changelog(module, root))
     errors.extend(check_no_flat_files(root))
     errors.extend(check_struct_copies(root))
+    errors.extend(check_no_stray_manifests(root))
+    if args.consumer_check and valid_modules:
+        errors.extend(consumer_check(root, valid_modules))
 
     for line in errors:
         print(line)

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -49,11 +50,11 @@ class CheckModulesTest(unittest.TestCase):
         self.write(f"{rel}/module.json", json.dumps(manifest))
         entry = entry if entry is not None else f"{name}.wdl"
         if entry:
-            self.write(f"{rel}/{entry}", "version 1.4\n")
+            self.write(f"{rel}/{entry}", "version 1.4\n\nworkflow w {}\n")
         if changelog is not None:
             self.write(f"{rel}/CHANGELOG.md", changelog)
 
-    def run_check(self) -> subprocess.CompletedProcess:
+    def run_check(self, *extra: str) -> subprocess.CompletedProcess:
         return subprocess.run(
             [
                 sys.executable,
@@ -62,14 +63,15 @@ class CheckModulesTest(unittest.TestCase):
                 str(self.root),
                 "--schema",
                 str(self.schema),
+                *extra,
             ],
             capture_output=True,
             text=True,
             check=False,
         )
 
-    def assert_fails_with(self, needle: str, path_prefix: str) -> None:
-        result = self.run_check()
+    def assert_fails_with(self, needle: str, path_prefix: str, *extra: str) -> None:
+        result = self.run_check(*extra)
         self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
         lines = [ln for ln in result.stdout.splitlines() if needle in ln]
         self.assertTrue(lines, f"no line containing {needle!r} in:\n{result.stdout}")
@@ -163,6 +165,47 @@ class CheckModulesTest(unittest.TestCase):
     def test_struct_copy_missing(self) -> None:
         self._struct_modules("")
         self.assert_fails_with("FlagFilter", "tools/samtools/samtools.wdl:")
+
+    def test_module_dir_without_manifest(self) -> None:
+        self.write("tools/new_tool/new_tool.wdl", "version 1.4\n")
+        self.assert_fails_with("missing module.json", "tools/new_tool")
+
+    def test_root_manifest_rejected(self) -> None:
+        self.make_module("tools/md5sum")
+        self.write("module.json", "{}")
+        self.assert_fails_with("not allowed", "module.json:")
+
+    def test_workflow_manifest_rejected(self) -> None:
+        self.make_module("tools/md5sum")
+        self.write("workflows/rnaseq/module.json", "{}")
+        self.assert_fails_with("not allowed", "workflows/rnaseq/module.json:")
+
+    @unittest.skipUnless(shutil.which("sprocket"), "sprocket not installed")
+    def test_consumer_check_clean_passes(self) -> None:
+        self.make_module("tools/md5sum")
+        result = self.run_check("--consumer-check")
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    @unittest.skipUnless(shutil.which("sprocket"), "sprocket not installed")
+    def test_consumer_check_escaping_import(self) -> None:
+        self.make_module("tools/b")
+        self.make_module("tools/a", entry="")
+        self.write(
+            "tools/a/a.wdl", 'version 1.4\n\nimport "../b/b.wdl"\n\nworkflow w {}\n'
+        )
+        self.assert_fails_with("consumer check", "consumer check:", "--consumer-check")
+
+    @unittest.skipUnless(shutil.which("sprocket"), "sprocket not installed")
+    def test_consumer_check_invalid_license(self) -> None:
+        self.make_module(
+            "tools/md5sum",
+            manifest={
+                "name": "md5sum",
+                "license": "Not A License!!",
+                "entrypoint": "md5sum.wdl",
+            },
+        )
+        self.assert_fails_with("consumer check", "consumer check:", "--consumer-check")
 
 
 if __name__ == "__main__":
