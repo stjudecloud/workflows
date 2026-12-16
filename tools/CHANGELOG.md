@@ -14,6 +14,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 - `bcftools.wdl` with a `view` task (include/exclude expressions), used to drop `ALT=*` records before `truvari.bench` in `benchmark-variant-calls`
 - `parabricks.wdl` with `fq2bam` and `deepvariant` tasks (NVIDIA Parabricks 4.8.0; GPU BWA-MEM with sorting and duplicate marking, and GPU DeepVariant)
 - `alt_contigs` input on `bwamem2.align` (placed as `<index prefix>.alt` next to the index) and `minimap2.align` (`--alt`) for ALT-aware mapping to a full reference
+- `calling_regions_bed` and `calling_regions_index` inputs on `strelka.germline` and `strelka.somatic` (Strelka2 `--callRegions`, bgzipped and tabix-indexed BED). On GRCh38 with hs38d1 decoys, one batch of decoy contigs otherwise runs single-threaded for about a day.
 
 ### Changed
 

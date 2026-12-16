@@ -48,6 +48,10 @@ ALT contig list for `GRCh38.chrY_chrM.fa` (one name per line) that marks `chrM` 
 
 BWA reference database built from `GRCh38.chrY_chrM.fa`
 
+## GRCh38.chrY_chrM.chrM.bed.gz
+
+Bgzipped BED covering all of `chrM` in `GRCh38.chrY_chrM.fa` (`chrM\t0\t16569`), with tabix index `GRCh38.chrY_chrM.chrM.bed.gz.tbi`. Used to test the `calling_regions_bed` inputs of `strelka.germline` and `strelka.somatic`.
+
 ## GRCh38.chrY_chrM.dict
 
 Sequence dictionary for GRCh38 reference containing `chrY` and `chrM` only
