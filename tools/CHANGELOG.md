@@ -13,6 +13,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 - `happy.wdl` (`hap_py`, `som_py`) and `truvari.wdl` (`bench`) for benchmarking variant calls
 - `bcftools.wdl` with a `view` task (include/exclude expressions), used to drop `ALT=*` records before `truvari.bench` in `benchmark-variant-calls`
 - `parabricks.wdl` with `fq2bam` and `deepvariant` tasks (NVIDIA Parabricks 4.8.0; GPU BWA-MEM with sorting and duplicate marking, and GPU DeepVariant)
+- `alt_contigs` input on `bwamem2.align` (placed as `<index prefix>.alt` next to the index) and `minimap2.align` (`--alt`) for ALT-aware mapping to a full reference
 
 ### Changed
 
@@ -20,6 +21,7 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ### Fixed
 
+- `minimap2.index` documents that its `alt_contigs` input has no effect: minimap2 does not store `--alt` in a saved `.mmi`, so ALT-aware mapping needs `minimap2.align`'s new `alt_contigs` input.
 - `picard.create_sequence_dictionary` now writes the dictionary with `-O` into the task directory. It previously redirected stdout and let Picard write the `.dict` next to the input FASTA, which fails on read-only input mounts and otherwise yields an empty output.
 
 ## 2026 November

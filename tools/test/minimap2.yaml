@@ -16,6 +16,21 @@ align:
         - "@RG\\tID:test\\tSM:test"
       reference_index:
         - reference/GRCh38.chrY_chrM.mmi
+  - name: alt_contigs
+    inputs:
+      read_one_fastq_gz:
+        - fastqs/test_R1.fq.gz
+      read_two_fastq_gz:
+        - fastqs/test_R2.fq.gz
+      read_group:
+        - "@RG\\tID:test\\tSM:test"
+      reference_index:
+        - reference/GRCh38.chrY_chrM.mmi
+      alt_contigs:
+        - reference/GRCh38.chrY_chrM.alt_contigs.txt
+    assertions:
+      stderr:
+        - "found 1 ALT contigs"
   - name: fasta_reference
     inputs:
       $samples:

@@ -13,6 +13,10 @@ task align {
         reference_index: "The BWA-MEM2 index file for the reference genome"
         read_group: "The read group string to be included in the SAM header. Format: '@RG\\tID:foo\\tSM:bar'"
         read_two_fastq_gz: "Input gzipped FASTQ read two file to align with BWA-MEM2"
+        alt_contigs: {
+            description: "Optional ALT contig file (e.g. GATK's `Homo_sapiens_assembly38.fasta.64.alt`, or one contig name per line). Enables ALT-aware mapping.",
+            help: "BWA-MEM2 is ALT-aware only when `<index prefix>.alt` sits next to the index. Without it, reads in regions duplicated on ALT or HLA contigs (e.g. MHC, KIR) get MAPQ 0 on a full reference. The file is placed next to the unpacked index, replacing any `.alt` file inside `reference_index`.",
+        }
         prefix: "Prefix for the BAM file. The extension `.bam` will be added."
         smart_pairing: "If true, enable smart pairing mode for paired-end reads"
         skip_mate_rescue: "If true, skip mate rescue for paired-end reads"
@@ -32,6 +36,7 @@ task align {
         File reference_index
         String read_group
         File? read_two_fastq_gz
+        File? alt_contigs
         String prefix = sub(basename(read_one_fastq_gz), "([_\\.][rR][12])?(\\.subsampled)?\\.(fastq|fq)(\\.gz)?$",
             "")
         Boolean smart_pairing = false
@@ -55,6 +60,9 @@ task align {
         mkdir bwa_db
         tar -C bwa_db -xzf "~{reference_index}" --no-same-owner
         PREFIX=$(basename bwa_db/*.ann ".ann")
+        ~{if defined(alt_contigs)
+            then "cp \"~{alt_contigs}\" bwa_db/\"$PREFIX\".alt"
+            else ""}
 
         bwa-mem2 mem \
             -t ~{ncpu} \

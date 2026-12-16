@@ -50,6 +50,10 @@ task align {
         reference_index: "The minimap2 index file for the reference genome"
         read_group: "The read group string to be included in the SAM header. Format: '@RG\\tID:foo\\tSM:bar'"
         read_two_fastq_gz: "Input gzipped FASTQ read two file to align with minimap2"
+        alt_contigs: {
+            description: "Optional list of ALT contigs (`--alt`): one contig name per line, or a BWA/GATK `.alt` file. Enables ALT-aware mapping.",
+            help: "minimap2 does not store `--alt` in a saved `.mmi` index, so it must be given here, at alignment time. Without it, reads in regions duplicated on ALT or HLA contigs get MAPQ 0 on a full reference.",
+        }
         preset: {
             description: "Minimap2 preset for alignment",
             external_help: "https://lh3.github.io/minimap2/minimap2.html#8",
@@ -72,6 +76,7 @@ task align {
         File reference_index
         String read_group
         File? read_two_fastq_gz
+        File? alt_contigs
         Preset? preset = Preset.sr
         String output_name = "aligned.bam"
         Boolean output_paf = false
@@ -102,6 +107,7 @@ task align {
             ~{if eqx then "-X" else ""} \
             ~{if soft_clip then "-Y" else ""} \
             ~{if secondary_alignments then "--secondary=yes" else "--secondary=no"} \
+            ~{if defined(alt_contigs) then "--alt \"~{alt_contigs}\"" else ""} \
             -t ~{ncpu} \
             --seed ~{seed} \
             -R "~{read_group}" \
@@ -137,7 +143,10 @@ task index {
 
     parameter_meta {
         reference_fasta: "The reference genome in FASTA format to be indexed"
-        alt_contigs: "Optional file containing a list of alternative contigs"
+        alt_contigs: {
+            description: "Optional file containing a list of alternative contigs",
+            warning: "minimap2 does not save `--alt` in the `.mmi` index (checked with 2.30), so this has no effect on later alignments. Pass `alt_contigs` to `align` instead.",
+        }
         index_name: "The name of the output index file"
         minimizer_kmer_size: "K-mer size for minimizer indexing"
         minimizer_window_size: "Window size for minimizer indexing"

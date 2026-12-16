@@ -40,6 +40,10 @@ FASTA index for GRCh38 reference containing `chr1` and `chr19` only
 
 FASTA format GRCh38 reference containing `chr9` and `chr22` only. Gzipped.
 
+## GRCh38.chrY_chrM.alt_contigs.txt
+
+ALT contig list for `GRCh38.chrY_chrM.fa` (one name per line) that marks `chrM` as an ALT contig. Used to test the `alt_contigs` inputs of `bwamem2.align` and `minimap2.align`; it does not describe real ALT contigs.
+
 ## GRCh38.chrY_chrM.bwa_db.tar.gz
 
 BWA reference database built from `GRCh38.chrY_chrM.fa`
