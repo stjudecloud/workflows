@@ -2,7 +2,7 @@
 """Check the WDL module structure of this repository.
 
 Every immediate subdirectory of `tools/` and `data_structures/` is a module
-root. See design/2026-12-15-wdl-modules-design.md.
+root. See https://github.com/stjudecloud/workflows/pull/318.
 
 Usage: check_modules.py [--root DIR] [--schema FILE] [--consumer-check]
 
@@ -117,7 +117,7 @@ def check_no_dependencies(manifest: dict, module: Path, root: Path) -> list[str]
         return [
             (
                 f"{rel(module / 'module.json', root)}: phase 1 modules declare no "
-                "dependencies (see design/2026-12-15-wdl-modules-design.md)"
+                "dependencies (see https://github.com/stjudecloud/workflows/pull/318)"
             )
         ]
     return []
