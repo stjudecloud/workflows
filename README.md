@@ -22,12 +22,14 @@ Our [documentation](https://stjudecloud.github.io/workflows/) is generated with 
 The repository is laid out as follows:
 
 * `workflows/` - Directory containing all end-to-end bioinformatics workflows.
-* `tools/` - All tools we have wrapped as individual WDL tasks.
-* `data_structures/` - WDL `struct` definitions and tasks or workflows related to their construction, parsing, or validation.
+* `tools/` - All tools we have wrapped as WDL tasks. Each tool is its own [WDL module](https://github.com/openwdl/wdl/blob/wdl-1.4/modules/SPEC.md) in `tools/<name>/`, with a `module.json`, the `<name>.wdl` tasks, its own `CHANGELOG.md`, and its tests in `<name>.yaml` next to the WDL.
+* `data_structures/` - WDL `struct` definitions and tasks or workflows related to their construction, parsing, or validation. Each data structure is a module in `data_structures/<name>/`, laid out like the tools.
 * `docker/` - Dockerfiles used in our workflows. All docker images are published to the [GitHub Container Registry](https://github.com/orgs/stjudecloud/packages?repo_name=workflows) as a part of our CI and are versioned.
 * `scripts/` - This directory is passed to the docker build step as a context, and contains scripts that can be copied to our docker containers.
 * `test/fixtures/` - Home to all of our test fixtures. We use [Sprocket](https://sprocket.bio)'s `test` command for validating our code. Note that this directory is quite large by Git standards, and we intend to prune it or otherwise reduce its size in the future.
 * `developer_scripts` - Home to any scripts that ease the development process.
+
+The workflows under `workflows/` are not modules yet; they import the tool and data structure modules by relative path. All WDL in this repository is `version 1.4`.
 
 ## Expected FASTQ file name conventions
 

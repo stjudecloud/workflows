@@ -5,11 +5,11 @@
 ## whether a read is a duplicate or not.
 ## But the tasks called below produce different results depending on whether the
 ## input BAM has been duplicate marked or not.
-version 1.3
+version 1.4
 
-import "../../tools/mosdepth.wdl"
-import "../../tools/picard.wdl"
-import "../../tools/samtools.wdl"
+import "../../tools/mosdepth/mosdepth.wdl"
+import "../../tools/picard/picard.wdl"
+import "../../tools/samtools/samtools.wdl"
 
 workflow markdups_post {
     meta {

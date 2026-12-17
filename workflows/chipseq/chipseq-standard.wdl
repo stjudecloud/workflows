@@ -1,12 +1,12 @@
-version 1.3
+version 1.4
 
-import "../../data_structures/read_group.wdl"
-import "../../tools/deeptools.wdl"
-import "../../tools/fastp.wdl" as fp
-import "../../tools/md5sum.wdl"
-import "../../tools/picard.wdl"
-import "../../tools/samtools.wdl"
-import "../../tools/util.wdl"
+import "../../data_structures/read_group/read_group.wdl"
+import "../../tools/deeptools/deeptools.wdl"
+import "../../tools/fastp/fastp.wdl" as fp
+import "../../tools/md5sum/md5sum.wdl"
+import "../../tools/picard/picard.wdl"
+import "../../tools/samtools/samtools.wdl"
+import "../../tools/util/util.wdl"
 import "../general/bam-to-fastqs.wdl" as b2fq
 import "https://raw.githubusercontent.com/stjude/seaseq/2.3/workflows/workflows/mapping.wdl"
     as seaseq_map

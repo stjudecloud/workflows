@@ -1,0 +1,31 @@
+{
+    "name": "deepvariant",
+    "license": "MIT",
+    "authors": [
+        "St. Jude Cloud Team <support@stjude.cloud>"
+    ],
+    "description": "WDL tasks wrapping DeepVariant and DeepSomatic for variant calling",
+    "repository": "https://github.com/stjudecloud/workflows",
+    "homepage": "https://stjudecloud.github.io/workflows/",
+    "entrypoint": "deepvariant.wdl",
+    "exclude": [
+        "*.yaml"
+    ],
+    "tools": [
+        {
+            "name": "deepvariant",
+            "version": "1.10.0",
+            "license": "BSD-3-Clause",
+            "url": "https://github.com/google/deepvariant",
+            "ids": [
+                "biotools:deepvariant"
+            ]
+        },
+        {
+            "name": "deepsomatic",
+            "version": "1.10.0",
+            "license": "BSD-3-Clause",
+            "url": "https://github.com/google/deepsomatic"
+        }
+    ]
+}

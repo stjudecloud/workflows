@@ -1,7 +1,7 @@
-version 1.3
+version 1.4
 
-import "../../tools/star.wdl"
-import "../../tools/util.wdl"
+import "../../tools/star/star.wdl"
+import "../../tools/util/util.wdl"
 
 workflow star_db_build {
     meta {

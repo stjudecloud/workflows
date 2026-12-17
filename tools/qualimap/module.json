@@ -1,0 +1,25 @@
+{
+    "name": "qualimap",
+    "license": "MIT",
+    "authors": [
+        "St. Jude Cloud Team <support@stjude.cloud>"
+    ],
+    "description": "WDL tasks wrapping Qualimap",
+    "repository": "https://github.com/stjudecloud/workflows",
+    "homepage": "https://stjudecloud.github.io/workflows/",
+    "entrypoint": "qualimap.wdl",
+    "exclude": [
+        "*.yaml"
+    ],
+    "tools": [
+        {
+            "name": "qualimap",
+            "version": "2.3",
+            "license": "GPL-2.0-only",
+            "url": "http://qualimap.conesalab.org/",
+            "ids": [
+                "biotools:qualimap"
+            ]
+        }
+    ]
+}

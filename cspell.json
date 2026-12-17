@@ -17,6 +17,15 @@
         "Xeno",
         "seaseq",
         "Dockerfiles",
+        // WDL modules
+        "baselining",
+        "biotools",
+        "jsonschema",
+        "lockfiles",
+        "oneline",
+        "stdlib",
+        "unpushed",
+        "worktree",
         // people / orgs
         "kartva",
         "Šošić",

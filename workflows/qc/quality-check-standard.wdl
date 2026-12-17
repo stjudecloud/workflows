@@ -1,18 +1,18 @@
-version 1.3
+version 1.4
 
-import "../../data_structures/flag_filter.wdl"
-import "../../tools/fastp.wdl" as fp
-import "../../tools/fq.wdl"
-import "../../tools/kraken2.wdl"
-import "../../tools/librarian.wdl" as librarian_tasks
-import "../../tools/md5sum.wdl"
-import "../../tools/mosdepth.wdl"
-import "../../tools/multiqc.wdl" as multiqc_tasks
-import "../../tools/ngsderive.wdl"
-import "../../tools/picard.wdl"
-import "../../tools/qualimap.wdl"
-import "../../tools/samtools.wdl"
-import "../../tools/util.wdl"
+import "../../data_structures/flag_filter/flag_filter.wdl"
+import "../../tools/fastp/fastp.wdl" as fp
+import "../../tools/fq/fq.wdl"
+import "../../tools/kraken2/kraken2.wdl"
+import "../../tools/librarian/librarian.wdl" as librarian_tasks
+import "../../tools/md5sum/md5sum.wdl"
+import "../../tools/mosdepth/mosdepth.wdl"
+import "../../tools/multiqc/multiqc.wdl" as multiqc_tasks
+import "../../tools/ngsderive/ngsderive.wdl"
+import "../../tools/picard/picard.wdl"
+import "../../tools/qualimap/qualimap.wdl"
+import "../../tools/samtools/samtools.wdl"
+import "../../tools/util/util.wdl"
 import "./markdups-post.wdl" as markdups_post_wf
 
 workflow quality_check_standard {
@@ -69,11 +69,11 @@ workflow quality_check_standard {
         standard_filter: {
             description: "Filter to apply to the input BAM while converting to FASTQ, before running Kraken2 and `librarian` (if `run_librarian == true`).",
             warning: "If you have set `run_librarian` to `true`, we **strongly** recommend leaving this filter at the default value. `librarian` is trained on a specific set of reads, and changing this filter may produce nonsensical results. These filters can be tricky to configure; please read documentation thoroughly before changing the defaults.",
-            help: "This is a `FlagFilter` object (see ../../data_structures/flag_filter.wdl for more information). By default, it will **remove secondary and supplementary reads** from the created FASTQs.",
+            help: "This is a `FlagFilter` object (see data_structures/flag_filter/flag_filter.wdl for more information). By default, it will **remove secondary and supplementary reads** from the created FASTQs.",
         }
         comparative_filter: {
             description: "Filter to apply to the input BAM while performing a second FASTQ conversion, before running Kraken2 another time.",
-            help: "This is a `FlagFilter` object (see ../../data_structures/flag_filter.wdl for more information). By default, it will **remove unmapped, secondary, and supplementary reads** from the created FASTQs.",
+            help: "This is a `FlagFilter` object (see data_structures/flag_filter/flag_filter.wdl for more information). By default, it will **remove unmapped, secondary, and supplementary reads** from the created FASTQs.",
             warning: "These filters can be tricky to configure; please read documentation thoroughly before changing the defaults.",
         }
         prefix: "Prefix for all results files"
@@ -115,7 +115,7 @@ workflow quality_check_standard {
         }
         optical_distance: {
             description: "Maximum distance between read coordinates to consider them optical duplicates instead of library duplicates (e.g. PCR duplicates).",
-            help: "If `mark_duplicates == false`, this parameter is ignored. If `0`, then _optical_ duplicate marking is disabled and only traditional duplicate marking will be performed. Suggested settings of 100 for unpatterned versions of the Illumina platform (e.g. HiSeq) or 2500 for patterned flowcell models (e.g. NovaSeq). Review the `mark_duplicates` task in `../../tools/picard.wdl` for more information.",
+            help: "If `mark_duplicates == false`, this parameter is ignored. If `0`, then _optical_ duplicate marking is disabled and only traditional duplicate marking will be performed. Suggested settings of 100 for unpatterned versions of the Illumina platform (e.g. HiSeq) or 2500 for patterned flowcell models (e.g. NovaSeq). Review the `mark_duplicates` task in `tools/picard/picard.wdl` for more information.",
             warning: "Calculation of distance depends on coordinate data embedded in the read names, typically produced by Illumina sequencing machines. Optical duplicate detection will not work on non-standard names without a custom regex for tile-data extraction.",
         }
         subsample_n_reads: {

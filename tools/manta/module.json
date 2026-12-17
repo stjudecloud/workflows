@@ -1,0 +1,25 @@
+{
+    "name": "manta",
+    "license": "MIT",
+    "authors": [
+        "St. Jude Cloud Team <support@stjude.cloud>"
+    ],
+    "description": "WDL tasks wrapping Manta for structural variant calling",
+    "repository": "https://github.com/stjudecloud/workflows",
+    "homepage": "https://stjudecloud.github.io/workflows/",
+    "entrypoint": "manta.wdl",
+    "exclude": [
+        "*.yaml"
+    ],
+    "tools": [
+        {
+            "name": "manta",
+            "version": "1.6.0",
+            "license": "GPL-3.0-only",
+            "url": "https://github.com/Illumina/manta",
+            "ids": [
+                "biotools:manta_sv"
+            ]
+        }
+    ]
+}

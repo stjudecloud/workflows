@@ -1,0 +1,25 @@
+{
+    "name": "samtools",
+    "license": "MIT",
+    "authors": [
+        "St. Jude Cloud Team <support@stjude.cloud>"
+    ],
+    "description": "WDL tasks wrapping SAMtools",
+    "repository": "https://github.com/stjudecloud/workflows",
+    "homepage": "https://stjudecloud.github.io/workflows/",
+    "entrypoint": "samtools.wdl",
+    "exclude": [
+        "*.yaml"
+    ],
+    "tools": [
+        {
+            "name": "samtools",
+            "version": "1.19.2",
+            "license": "MIT",
+            "url": "https://www.htslib.org",
+            "ids": [
+                "biotools:samtools"
+            ]
+        }
+    ]
+}

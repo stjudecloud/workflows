@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
+## Unreleased
+
+### Changed
+
+- Each tool wrapper is now a WDL module with its own CHANGELOG.md under `tools/<name>/`. This file is no longer updated.
+
 ## 2026 November
 
 ### Added

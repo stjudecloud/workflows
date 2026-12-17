@@ -1,7 +1,7 @@
-version 1.3
+version 1.4
 
-import "../../tools/gatk4.wdl" as gatk
-import "../../tools/picard.wdl"
+import "../../tools/gatk4/gatk4.wdl" as gatk
+import "../../tools/picard/picard.wdl"
 
 workflow rnaseq_variant_calling {
     meta {

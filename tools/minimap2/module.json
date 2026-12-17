@@ -1,0 +1,25 @@
+{
+    "name": "minimap2",
+    "license": "MIT",
+    "authors": [
+        "St. Jude Cloud Team <support@stjude.cloud>"
+    ],
+    "description": "WDL tasks wrapping minimap2 for alignment",
+    "repository": "https://github.com/stjudecloud/workflows",
+    "homepage": "https://stjudecloud.github.io/workflows/",
+    "entrypoint": "minimap2.wdl",
+    "exclude": [
+        "*.yaml"
+    ],
+    "tools": [
+        {
+            "name": "minimap2",
+            "version": "2.30",
+            "license": "MIT",
+            "url": "https://github.com/lh3/minimap2",
+            "ids": [
+                "biotools:minimap2"
+            ]
+        }
+    ]
+}

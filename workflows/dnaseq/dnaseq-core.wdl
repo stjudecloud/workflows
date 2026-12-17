@@ -1,11 +1,11 @@
 ## **WARNING:** this workflow is experimental! Use at your own risk!
-version 1.3
+version 1.4
 
-import "../../tools/bwa.wdl"
-import "../../tools/fastp.wdl" as fp
-import "../../tools/picard.wdl"
-import "../../tools/samtools.wdl"
-import "../../tools/util.wdl"
+import "../../tools/bwa/bwa.wdl"
+import "../../tools/fastp/fastp.wdl" as fp
+import "../../tools/picard/picard.wdl"
+import "../../tools/samtools/samtools.wdl"
+import "../../tools/util/util.wdl"
 import "../general/samtools-merge.wdl" as samtools_merge_wf
 
 workflow dnaseq_core_experimental {
@@ -28,7 +28,7 @@ workflow dnaseq_core_experimental {
         read_two_fastqs_gz: "Input gzipped FASTQ format file(s) with 2nd read in pair to align"
         read_groups: {
             description: "This is functionally an array of SAM `@RG` header records.",
-            warning: "You should not write this input manually, but instead rely on the `ReadGroup` struct defined in `data_structures/read_group.wdl` and the utility workflow `read_group_to_string` with `format_as_sam_record = true`.",
+            warning: "You should not write this input manually, but instead rely on the `ReadGroup` struct defined in `data_structures/read_group/read_group.wdl` and the utility workflow `read_group_to_string` with `format_as_sam_record = true`.",
         }
         prefix: "Prefix for the BAM file. The extension `.bam` will be added."
         aligner: {

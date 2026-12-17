@@ -1,0 +1,22 @@
+{
+    "name": "bwamem2",
+    "license": "MIT",
+    "authors": [
+        "St. Jude Cloud Team <support@stjude.cloud>"
+    ],
+    "description": "WDL tasks wrapping BWA-MEM2 for short-read alignment",
+    "repository": "https://github.com/stjudecloud/workflows",
+    "homepage": "https://stjudecloud.github.io/workflows/",
+    "entrypoint": "bwamem2.wdl",
+    "exclude": [
+        "*.yaml"
+    ],
+    "tools": [
+        {
+            "name": "bwa-mem2",
+            "version": "2.3",
+            "license": "MIT",
+            "url": "https://github.com/bwa-mem2/bwa-mem2"
+        }
+    ]
+}

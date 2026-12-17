@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
+## Unreleased
+
+### Changed
+
+- Each data structure is now a WDL module with its own CHANGELOG.md under `data_structures/<name>/`. This file is no longer updated.
+
 ## Changed
 
 - Updated all WDL to v1.3 [#338](https://github.com/stjudecloud/workflows/pull/338)

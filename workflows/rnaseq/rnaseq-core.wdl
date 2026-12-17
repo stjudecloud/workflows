@@ -1,11 +1,11 @@
-version 1.3
+version 1.4
 
-import "../../tools/deeptools.wdl"
-import "../../tools/fastp.wdl" as fp
-import "../../tools/htseq.wdl"
-import "../../tools/ngsderive.wdl"
-import "../../tools/star.wdl"
-import "../../tools/util.wdl"
+import "../../tools/deeptools/deeptools.wdl"
+import "../../tools/fastp/fastp.wdl" as fp
+import "../../tools/htseq/htseq.wdl"
+import "../../tools/ngsderive/ngsderive.wdl"
+import "../../tools/star/star.wdl"
+import "../../tools/util/util.wdl"
 import "../general/alignment-post.wdl" as alignment_post_wf
 
 workflow rnaseq_core {
@@ -35,7 +35,7 @@ workflow rnaseq_core {
         read_two_fastqs_gz: "Input gzipped FASTQ format file(s) with 2nd read in pair to align"
         read_groups: {
             description: "An array of `String`s where each `String` corresponds to one read group.",
-            warning: "You should not write this input manually, but instead rely on the `ReadGroup` struct defined in `data_structures/read_group.wdl` and the utility workflow `read_group_to_string` with `format_as_sam_record = false`.",
+            warning: "You should not write this input manually, but instead rely on the `ReadGroup` struct defined in `data_structures/read_group/read_group.wdl` and the utility workflow `read_group_to_string` with `format_as_sam_record = false`.",
         }
         strandedness: {
             description: "Strandedness protocol of the RNA-Seq experiment. If unspecified, strandedness will be inferred by `ngsderive`.",
@@ -160,6 +160,8 @@ workflow rnaseq_core {
         Int chim_score_drop_max = 30
     }
 
+    # Looked up with a strandedness string derived at runtime, so a struct cannot replace it.
+    #@ except: StructOverMap
     Map[String, String] htseq_strandedness_mapping = {
         "Stranded-Reverse": "reverse",
         "Stranded-Forward": "yes",

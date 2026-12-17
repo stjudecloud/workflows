@@ -1,0 +1,25 @@
+{
+    "name": "multiqc",
+    "license": "MIT",
+    "authors": [
+        "St. Jude Cloud Team <support@stjude.cloud>"
+    ],
+    "description": "WDL tasks wrapping MultiQC",
+    "repository": "https://github.com/stjudecloud/workflows",
+    "homepage": "https://stjudecloud.github.io/workflows/",
+    "entrypoint": "multiqc.wdl",
+    "exclude": [
+        "*.yaml"
+    ],
+    "tools": [
+        {
+            "name": "multiqc",
+            "version": "1.31",
+            "license": "GPL-3.0-only",
+            "url": "https://github.com/MultiQC/MultiQC",
+            "ids": [
+                "biotools:multiqc"
+            ]
+        }
+    ]
+}

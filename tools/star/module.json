@@ -1,0 +1,25 @@
+{
+    "name": "star",
+    "license": "MIT",
+    "authors": [
+        "St. Jude Cloud Team <support@stjude.cloud>"
+    ],
+    "description": "WDL tasks wrapping STAR for RNA-Seq alignment",
+    "repository": "https://github.com/stjudecloud/workflows",
+    "homepage": "https://stjudecloud.github.io/workflows/",
+    "entrypoint": "star.wdl",
+    "exclude": [
+        "*.yaml"
+    ],
+    "tools": [
+        {
+            "name": "star",
+            "version": "2.7.11b",
+            "license": "MIT",
+            "url": "https://github.com/alexdobin/STAR",
+            "ids": [
+                "biotools:star"
+            ]
+        }
+    ]
+}

@@ -1,0 +1,25 @@
+{
+    "name": "picard",
+    "license": "MIT",
+    "authors": [
+        "St. Jude Cloud Team <support@stjude.cloud>"
+    ],
+    "description": "WDL tasks wrapping Picard",
+    "repository": "https://github.com/stjudecloud/workflows",
+    "homepage": "https://stjudecloud.github.io/workflows/",
+    "entrypoint": "picard.wdl",
+    "exclude": [
+        "*.yaml"
+    ],
+    "tools": [
+        {
+            "name": "picard",
+            "version": "3.1.1",
+            "license": "MIT",
+            "url": "https://github.com/broadinstitute/picard",
+            "ids": [
+                "biotools:picard_tools"
+            ]
+        }
+    ]
+}

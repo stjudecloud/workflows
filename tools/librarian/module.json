@@ -1,0 +1,22 @@
+{
+    "name": "librarian",
+    "license": "MIT",
+    "authors": [
+        "St. Jude Cloud Team <support@stjude.cloud>"
+    ],
+    "description": "WDL tasks wrapping Librarian for library-preparation inference",
+    "repository": "https://github.com/stjudecloud/workflows",
+    "homepage": "https://stjudecloud.github.io/workflows/",
+    "entrypoint": "librarian.wdl",
+    "exclude": [
+        "*.yaml"
+    ],
+    "tools": [
+        {
+            "name": "librarian",
+            "version": "1.2",
+            "license": "GPL-3.0-only",
+            "url": "https://github.com/DesmondWillowbrook/Librarian"
+        }
+    ]
+}

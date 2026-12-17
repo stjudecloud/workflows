@@ -1,7 +1,7 @@
-version 1.3
+version 1.4
 
-import "../../tools/bwa.wdl"
-import "../../tools/util.wdl"
+import "../../tools/bwa/bwa.wdl"
+import "../../tools/util/util.wdl"
 
 workflow bwa_db_build {
     meta {

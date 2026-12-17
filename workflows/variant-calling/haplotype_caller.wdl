@@ -1,7 +1,7 @@
-version 1.3
+version 1.4
 
-import "../../tools/gatk4.wdl"
-import "../../tools/picard.wdl"
+import "../../tools/gatk4/gatk4.wdl"
+import "../../tools/picard/picard.wdl"
 
 workflow haplotype_caller {
     meta {

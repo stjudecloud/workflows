@@ -1,0 +1,25 @@
+{
+    "name": "fastp",
+    "license": "MIT",
+    "authors": [
+        "St. Jude Cloud Team <support@stjude.cloud>"
+    ],
+    "description": "WDL tasks wrapping fastp for FASTQ preprocessing",
+    "repository": "https://github.com/stjudecloud/workflows",
+    "homepage": "https://stjudecloud.github.io/workflows/",
+    "entrypoint": "fastp.wdl",
+    "exclude": [
+        "*.yaml"
+    ],
+    "tools": [
+        {
+            "name": "fastp",
+            "version": "1.0.1",
+            "license": "MIT",
+            "url": "https://github.com/OpenGene/fastp",
+            "ids": [
+                "biotools:fastp"
+            ]
+        }
+    ]
+}

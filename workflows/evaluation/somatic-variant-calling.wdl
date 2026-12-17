@@ -1,10 +1,10 @@
-version 1.3
+version 1.4
 
-import "../../data_structures/read_group.wdl"
-import "../../tools/clair.wdl"
-import "../../tools/deepvariant.wdl"
-import "../../tools/manta.wdl"
-import "../../tools/strelka.wdl"
+import "../../data_structures/read_group/read_group.wdl"
+import "../../tools/clair/clair.wdl"
+import "../../tools/deepvariant/deepvariant.wdl"
+import "../../tools/manta/manta.wdl"
+import "../../tools/strelka/strelka.wdl"
 import "../variant-calling/mutect2.wdl" as mutect2_wf
 
 workflow somatic_variant_calling {

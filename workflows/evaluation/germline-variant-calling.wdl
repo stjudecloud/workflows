@@ -1,10 +1,10 @@
-version 1.3
+version 1.4
 
-import "../../tools/clair.wdl"
-import "../../tools/deepvariant.wdl"
-import "../../tools/gatk4.wdl"
-import "../../tools/manta.wdl"
-import "../../tools/strelka.wdl"
+import "../../tools/clair/clair.wdl"
+import "../../tools/deepvariant/deepvariant.wdl"
+import "../../tools/gatk4/gatk4.wdl"
+import "../../tools/manta/manta.wdl"
+import "../../tools/strelka/strelka.wdl"
 import "../variant-calling/haplotype_caller.wdl" as hc
 
 workflow variant_calling {
