@@ -9,6 +9,6 @@
     "homepage": "https://stjudecloud.github.io/workflows/",
     "entrypoint": "flag_filter.wdl",
     "exclude": [
-        "test/**"
+        "*.yaml"
     ]
 }

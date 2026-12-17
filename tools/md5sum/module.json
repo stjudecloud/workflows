@@ -9,6 +9,6 @@
     "homepage": "https://stjudecloud.github.io/workflows/",
     "entrypoint": "md5sum.wdl",
     "exclude": [
-        "test/**"
+        "*.yaml"
     ]
 }

@@ -9,7 +9,7 @@
     "homepage": "https://stjudecloud.github.io/workflows/",
     "entrypoint": "fq.wdl",
     "exclude": [
-        "test/**"
+        "*.yaml"
     ],
     "tools": [
         {

@@ -9,6 +9,6 @@
     "homepage": "https://stjudecloud.github.io/workflows/",
     "entrypoint": "read_group.wdl",
     "exclude": [
-        "test/**"
+        "*.yaml"
     ]
 }
