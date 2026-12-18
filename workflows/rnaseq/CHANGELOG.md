@@ -4,7 +4,15 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
-## Changed
+## 2026 December
+
+### Fixed
+
+- prevent clobbering of VCF names in `rnaseq_variant_calling` [#349](https://github.com/stjudecloud/workflows/pull/349)
+
+## 2026 November
+
+### Changed
 
 - Updated all WDL to v1.3 [#338](https://github.com/stjudecloud/workflows/pull/338)
 

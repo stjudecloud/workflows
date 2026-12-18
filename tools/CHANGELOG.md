@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
+## 2026 December
+
+### Fixed
+
+- `gatk.split_n_cigar_reads` uses the correct FASTA path [#349](https://github.com/stjudecloud/workflows/pull/349)
+- `gatk.base_reclibrator` allows non-gzipped dbSNP VCFs and documents the requirement `known_indels_sites_vcfs` must be Gzipped [#349](https://github.com/stjudecloud/workflows/pull/349)
+- `picard.create_sequence_dictionary` uses the correct output [#349](https://github.com/stjudecloud/workflows/pull/349)
+
 ## 2026 November
 
 ### Added
