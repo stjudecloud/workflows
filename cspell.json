@@ -221,6 +221,7 @@
         "unpatterned",
         "MASSEQ",
         "mers",
+        "ILLUMINAX", // intentionally invalid PL value in data_structures/CHANGELOG.md
         // STAR / Picard / GATK option fragments
         "Ftag",
         "Ffile",
@@ -296,6 +297,7 @@
         "Tarballed",
         "xlabel",
         "ylabel",
+        "metacharacters",
         // Python / R ecosystem
         "numpy",
         "matplotlib",
@@ -312,6 +314,7 @@
         "pyproject",
         // HPC / infra
         "pipefail",
+        "mapfile",
         "bjobs",
         "bjobid",
         "bkill",
