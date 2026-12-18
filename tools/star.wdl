@@ -712,6 +712,9 @@ task alignment {
     Int disk_size_gb = ((ceil(read_one_fastqs_size + read_two_fastqs_size + star_db_tar_gz_size
     ) * 3) + 10 + modify_disk_size_gb)
 
+    # SECURITY: untrusted input, see "Untrusted string inputs" in best-practices.md
+    File read_groups_file = write_lines(read_groups)
+
     command <<<
         set -euo pipefail
 
@@ -722,6 +725,21 @@ task alignment {
 
         mkdir star_db
         tar -xzf "~{star_db_tar_gz}" -C star_db/ --no-same-owner
+
+        # STAR takes each RG attribute (`ID:foo`, `SM:bar`, ...) as a separate
+        # argument, with read groups separated by a standalone `,` argument.
+        star_rg_args=()
+        first_rg=true
+        while IFS= read -r rg_line; do
+            if [ "$first_rg" = true ]; then
+                first_rg=false
+            else
+                star_rg_args+=(",")
+            fi
+            # `read -a` splits on whitespace without glob expansion
+            read -r -a rg_tokens <<< "$rg_line"
+            star_rg_args+=("${rg_tokens[@]}")
+        done < "~{read_groups_file}"
 
         # shellcheck disable=SC2086
         STAR --readFilesIn \
@@ -734,7 +752,7 @@ task alignment {
             --outMultimapperOrder Random \
             --outFileNamePrefix "~{prefix + "."}" \
             --twopassMode "~{twopass_mode}" \
-            --outSAMattrRGline ~{sep(" , ", quote(read_groups))} \
+            --outSAMattrRGline "${star_rg_args[@]}" \
             --outSJfilterIntronMaxVsReadN ~{sep(" ", quote(
                 out_sj_filter_intron_max_vs_read_n
             ))} \

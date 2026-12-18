@@ -187,7 +187,7 @@ task calc_tpm {
     requirements {
         memory: "4 GB"
         disks: "10 GB"
-        container: "ghcr.io/stjudecloud/util:3.0.4"
+        container: "ghcr.io/stjudecloud/util:3.0.5"
         maxRetries: 1
     }
 }

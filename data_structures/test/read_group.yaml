@@ -68,8 +68,8 @@ read_group_to_string:
       read_group:
         - ID: technically permissible but gross
           SM: same here!
-      restrictive:
-        - false
+      permit_dangerous_characters:
+        - true
   - name: missing_sample
     inputs:
       read_group:
@@ -101,6 +101,40 @@ read_group_to_string:
               StrEquals: "ID:R1"
           - Last:
               StrEquals: "SM:sampleFoo"
+  - name: command_injection_in_sm
+    inputs:
+      read_group:
+        - ID: R1
+          SM: 'SJ001$(touch pwned)'
+    assertions:
+      should_fail: true
+  - name: command_injection_in_id
+    inputs:
+      read_group:
+        - ID: "x'; touch pwned #"
+          SM: sampleFoo
+    assertions:
+      should_fail: true
+  - name: dangerous_characters_in_optional_field
+    inputs:
+      read_group:
+        - ID: R1
+          SM: sampleFoo
+          DS: 'RNA-seq (polyA)'
+    assertions:
+      should_fail: true
+  - name: permitted_dangerous_characters_are_not_executed
+    inputs:
+      read_group:
+        - ID: R1
+          LB: '$(touch pwned)'
+          SM: '`touch pwned`'
+      permit_dangerous_characters:
+        - true
+    assertions:
+      outputs:
+        validated_read_group:
+          - StrEquals: "ID:R1 LB:$(touch pwned) SM:`touch pwned`"
 
 get_read_groups:
   - name: works
@@ -135,9 +169,7 @@ inner_read_group_to_string:
       outputs:
         stringified_read_group:
           - Defined: true
-          - Contains: "@RG"
-          - Contains: "ID:R1"
-          - Contains: "SM:sampleFoo"
+          - StrEquals: "@RG\\tID:R1\\tSM:sampleFoo"
         read_group_array:
           - Defined: false
   - name: split_on_field

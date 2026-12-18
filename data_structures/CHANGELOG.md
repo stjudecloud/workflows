@@ -4,9 +4,17 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
-## Changed
+## 2026 December
+
+### Changed
 
 - Updated all WDL to v1.3 [#338](https://github.com/stjudecloud/workflows/pull/338)
+- **Breaking:** replaced the `restrictive` input of `read_group.read_group_to_string` and `read_group.validate_read_group` with `permit_dangerous_characters` (default `false`), and added the same input to `read_group.get_read_groups`. By default, shell metacharacters (`$`, `` ` ``, `"`, `'`, `\`, `;`, `|`, `&`, `<`, `>`, `(`, `)`) are rejected in every `ReadGroup` field and spaces are rejected in `ID` and `SM`. Setting it to `true` validates only against the SAM specification.
+- `read_group.validate_read_group` now anchors the whole `FO` and `PL` patterns, so values such as `PL:ILLUMINAX` are rejected
+
+### Security
+
+- `ReadGroup` fields are no longer interpolated into the `command` sections of `read_group.validate_read_group` and `read_group.inner_read_group_to_string`, preventing shell injection via crafted BAM `@RG` headers
 
 ## 2026 September
 

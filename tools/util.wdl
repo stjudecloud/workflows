@@ -40,7 +40,7 @@ task download {
 
     requirements {
         disks: "~{disk_size_gb} GB"
-        container: "ghcr.io/stjudecloud/util:3.0.4"
+        container: "ghcr.io/stjudecloud/util:3.0.5"
         maxRetries: 1
     }
 }
@@ -79,7 +79,7 @@ task split_string {
     }
 
     requirements {
-        container: "ghcr.io/stjudecloud/util:3.0.4"
+        container: "ghcr.io/stjudecloud/util:3.0.5"
         maxRetries: 1
     }
 }
@@ -129,7 +129,7 @@ task calc_feature_lengths {
     requirements {
         memory: "16 GB"
         disks: "~{disk_size_gb} GB"
-        container: "ghcr.io/stjudecloud/util:3.0.4"
+        container: "ghcr.io/stjudecloud/util:3.0.5"
         maxRetries: 1
     }
 }
@@ -186,7 +186,8 @@ task add_to_bam_header {
 
     input {
         File bam
-        String additional_header
+        # SECURITY: untrusted input, see "Untrusted string inputs" in best-practices.md
+        env String additional_header
         String prefix = basename(bam, ".bam") + ".reheader"
         Int modify_disk_size_gb = 0
     }
@@ -200,7 +201,7 @@ task add_to_bam_header {
         set -euo pipefail
 
         samtools view -H "~{bam}" > header.sam
-        echo "~{additional_header}" >> header.sam
+        printf '%s\n' "$additional_header" >> header.sam
         samtools reheader -P header.sam "~{bam}" > "~{outfile_name}"
     >>>
 
@@ -251,7 +252,7 @@ task unpack_tarball {
 
     requirements {
         disks: "~{disk_size_gb} GB"
-        container: "ghcr.io/stjudecloud/util:3.0.4"
+        container: "ghcr.io/stjudecloud/util:3.0.5"
         maxRetries: 1
     }
 }
@@ -358,7 +359,7 @@ task global_phred_scores {
     requirements {
         memory: "4 GB"
         disks: "~{disk_size_gb} GB"
-        container: "ghcr.io/stjudecloud/util:3.0.4"
+        container: "ghcr.io/stjudecloud/util:3.0.5"
         maxRetries: 1
     }
 }
@@ -394,19 +395,38 @@ task check_fastq_and_rg_concordance {
 
     Array[String] read_twos = select_first([read_two_names, []])
 
+    # SECURITY: untrusted input, see "Untrusted string inputs" in best-practices.md
+    File read_one_names_file = write_lines(read_one_names)
+    File read_two_names_file = write_lines(read_twos)
+    File read_groups_file = write_lines(read_groups)
+
     command <<<
         set -euo pipefail
 
-        python3 /scripts/util/check_FQs_and_RGs.py \
-            --read-one-fastqs "~{sep(",", squote(read_one_names))}" \
-            ~{if length(read_twos) > 0
-                then "--read-two-fastqs \"" + sep(",", squote(read_twos)) + "\""
-                else ""} \
-            --read-groups "~{sep(",", squote(read_groups))}"
+        join_by_comma() {
+            local IFS=,
+            printf '%s' "$*"
+        }
+
+        # Unlike STAR, the script takes each list as a single comma-joined
+        # argument and splits the records itself.
+        mapfile -t read_ones < "~{read_one_names_file}"
+        mapfile -t read_twos < "~{read_two_names_file}"
+        mapfile -t rgs < "~{read_groups_file}"
+
+        args=(
+            --read-one-fastqs "$(join_by_comma "${read_ones[@]}")"
+            --read-groups "$(join_by_comma "${rgs[@]}")"
+        )
+        if [ "${#read_twos[@]}" -gt 0 ]; then
+            args+=(--read-two-fastqs "$(join_by_comma "${read_twos[@]}")")
+        fi
+
+        python3 /scripts/util/check_FQs_and_RGs.py "${args[@]}"
     >>>
 
     requirements {
-        container: "ghcr.io/stjudecloud/util:3.0.4"
+        container: "ghcr.io/stjudecloud/util:3.0.5"
         maxRetries: 1
     }
 }
@@ -466,7 +486,7 @@ task split_fastq {
         cpu: ncpu
         memory: "4 GB"
         disks: "~{disk_size_gb} GB"
-        container: "ghcr.io/stjudecloud/util:3.0.4"
+        container: "ghcr.io/stjudecloud/util:3.0.5"
         maxRetries: 1
     }
 }
@@ -488,17 +508,22 @@ task concatenate_fastqs {
 
     input {
         Array[File]+ fastqs
-        String outfile_name
+        # SECURITY: untrusted input, see "Untrusted string inputs" in best-practices.md
+        env String outfile_name
         Int modify_disk_size_gb = 0
     }
 
     Float fastqs_size = size(fastqs, "GB")
     Int disk_size_gb = ceil(fastqs_size * 2) + 10 + modify_disk_size_gb
 
+    # SECURITY: untrusted input, see "Untrusted string inputs" in best-practices.md
+    File fastqs_file = write_lines(fastqs)
+
     command <<<
         set -euo pipefail
 
-        cat ~{sep(" ", squote(fastqs))} > "~{outfile_name}"
+        mapfile -t fastqs < "~{fastqs_file}"
+        cat "${fastqs[@]}" > "$outfile_name"
     >>>
 
     output {
@@ -508,7 +533,7 @@ task concatenate_fastqs {
     requirements {
         memory: "4 GB"
         disks: "~{disk_size_gb} GB"
-        container: "ghcr.io/stjudecloud/util:3.0.4"
+        container: "ghcr.io/stjudecloud/util:3.0.5"
         maxRetries: 1
     }
 }

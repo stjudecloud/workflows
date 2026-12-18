@@ -160,7 +160,7 @@ task parse_input {
     >>>
 
     requirements {
-        container: "ghcr.io/stjudecloud/util:3.0.4"
+        container: "ghcr.io/stjudecloud/util:3.0.5"
         maxRetries: 1
     }
 }

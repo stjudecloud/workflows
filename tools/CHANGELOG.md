@@ -12,6 +12,11 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 - `gatk.base_recalibrator` allows non-gzipped dbSNP VCFs and documents the requirement `known_indels_sites_vcfs` must be Gzipped [#349](https://github.com/stjudecloud/workflows/pull/349)
 - `picard.create_sequence_dictionary` uses the correct output [#349](https://github.com/stjudecloud/workflows/pull/349)
 
+### Security
+
+- Read group strings are no longer interpolated into the `command` sections of `bwa.bwa_aln`, `bwa.bwa_aln_pe`, `bwa.bwa_mem`, `samtools.addreplacerg`, `star.alignment`, `util.add_to_bam_header`, and `util.check_fastq_and_rg_concordance`, preventing shell injection via crafted read group values
+- The output file name and FASTQ paths are no longer interpolated into the `command` section of `util.concatenate_fastqs`, preventing shell injection via crafted file names
+
 ## 2026 November
 
 ### Added

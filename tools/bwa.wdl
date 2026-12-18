@@ -34,7 +34,8 @@ task bwa_aln {
     input {
         File fastq
         File bwa_db_tar_gz
-        String read_group
+        # SECURITY: untrusted input, see "Untrusted string inputs" in best-practices.md
+        env String read_group
         String prefix = sub(basename(fastq), "(([_.][rR](?:ead)?[12])((?:[_.-][^_.-]*?)*?))?\\.(fastq|fq)(\\.gz)?$",
             ""  # Once replacing with capturing groups is supported, replace with group 3
         )
@@ -67,7 +68,7 @@ task bwa_aln {
         bwa aln -t "$n_cores" bwa_db/"$PREFIX" "~{fastq}" > sai
 
         bwa samse \
-            -r  "~{read_group}" \
+            -r  "$read_group" \
             bwa_db/"$PREFIX" \
             sai \
             "~{fastq}" \
@@ -127,7 +128,8 @@ task bwa_aln_pe {
         File read_one_fastq_gz
         File read_two_fastq_gz
         File bwa_db_tar_gz
-        String read_group
+        # SECURITY: untrusted input, see "Untrusted string inputs" in best-practices.md
+        env String read_group
         String prefix = sub(basename(read_one_fastq_gz), "([_\\.][rR][12])?(\\.subsampled)?\\.(fastq|fq)(\\.gz)?$",
             "")
         Boolean use_all_cores = false
@@ -164,7 +166,7 @@ task bwa_aln_pe {
         ln -s "~{read_two_fastq_gz}" "$CWD_R2"
 
         bwa sampe \
-           -r "~{read_group}" \
+           -r "$read_group" \
             bwa_db/"$PREFIX" \
             <(bwa aln -t "$n_cores" bwa_db/"$PREFIX" "$CWD_R1") \
             <(bwa aln -t "$n_cores" bwa_db/"$PREFIX" "$CWD_R2") \
@@ -219,7 +221,8 @@ task bwa_mem {
     input {
         File read_one_fastq_gz
         File bwa_db_tar_gz
-        String read_group
+        # SECURITY: untrusted input, see "Untrusted string inputs" in best-practices.md
+        env String read_group
         File? read_two_fastq_gz
         String prefix = sub(basename(read_one_fastq_gz), "([_\\.][rR][12])?(\\.subsampled)?\\.(fastq|fq)(\\.gz)?$",
             "")
@@ -254,7 +257,7 @@ task bwa_mem {
 
         bwa mem \
             -t "$n_cores" \
-            -R "~{read_group}" \
+            -R "$read_group" \
             bwa_db/"$PREFIX" \
             "~{basename(read_one_fastq_gz)}" \
             ~{if defined(read_two_fastq_gz)

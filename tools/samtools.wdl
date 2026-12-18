@@ -653,7 +653,9 @@ task addreplacerg {
 
     input {
         File bam
-        String? read_group_id
+        # SECURITY: untrusted input, see "Untrusted string inputs" in best-practices.md
+        env String? read_group_id
+        # SECURITY: untrusted input, see "Untrusted string inputs" in best-practices.md
         Array[String] read_group_line = []
         String prefix = basename(bam, ".bam") + ".addreplacerg"
         Boolean orphan_only = true
@@ -668,6 +670,8 @@ task addreplacerg {
 
     String outfile_name = prefix + ".bam"
 
+    File read_group_line_file = write_lines(read_group_line)
+
     command <<<
         set -euo pipefail
 
@@ -678,10 +682,20 @@ task addreplacerg {
         # -1 because samtools uses one more core than `--threads` specifies
         n_cores=$(( n_cores - 1 ))
 
+        rg_line_args=()
+        while IFS= read -r field; do
+            rg_line_args+=(-r "$field")
+        done < "~{read_group_line_file}"
+
+        rg_id_args=()
+        if [ -n "${read_group_id:-}" ]; then
+            rg_id_args+=(-R "$read_group_id")
+        fi
+
         samtools addreplacerg \
             --threads "$n_cores" \
-            ~{sep(" ", prefix("-r ", squote(read_group_line)))} \
-            ~{"-R \"" + read_group_id + "\""} \
+            "${rg_line_args[@]}" \
+            "${rg_id_args[@]}" \
             -m ~{if orphan_only then "orphan_only" else "overwrite_all"} \
             ~{if overwrite_header_record then "-w" else ""} \
             -o "~{outfile_name}" \

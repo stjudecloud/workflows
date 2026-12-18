@@ -28,3 +28,12 @@
   - This is because many WDL backends are prone to intermittent failures that can be recovered from with a retry.
   - Certain tasks are especially prone to intermittent failure (often if any networking is involved) and can have a higher default `maxRetries`.
   - Certain tasks with potentially high compute costs in cloud environments may default to `0`. This should be used in combination with call caching to aid rerunning while minimizing costs.
+
+## Untrusted string inputs
+
+- Any `String` whose contents come from a file or another source which may be compromised (e.g. BAM `@RG` headers via `get_read_groups` or `ReadGroup` structs) may contain shell metacharacters such as `$(...)` or backticks. Pasting it into a `command` block with `~{}` lets it run as shell code. `squote()` and `quote()` do not escape embedded quotes, so they do not prevent this.
+- Never interpolate untrusted strings into a `command` block. Instead:
+  - For `String` (or `String?`) values, declare the input or private declaration with the `env` modifier and reference it as a quoted shell variable (e.g. `env String read_group` then `"$read_group"`).
+  - For `Array[String]` values, write them to a file with `write_lines()` (or `write_json()`), interpolate only the resulting `File` path, and read the values into a shell array.
+- Mark each such declaration with the comment `# SECURITY: untrusted input, see "Untrusted string inputs" in best-practices.md` so that all of them can be found with `grep`.
+- `ReadGroup` fields are additionally validated at the source: by default, `get_read_groups` and `read_group_to_string` reject shell metacharacters in any field and spaces in `ID` and `SM`. Setting `permit_dangerous_characters = true` relaxes this to the SAM specification, which allows any printable ASCII character, so downstream tasks must still follow the rules above.

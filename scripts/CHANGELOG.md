@@ -8,6 +8,12 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 Any change to the `scripts/` directory should be accompanied by version increases in the `docker/` directory! If you are editing this file, please ensure these changes propagate!
 
+## 2026 December
+
+### Changed
+
+- **Breaking:** `data_structures/get_read_groups.py` now requires a `--dangerous-characters` argument and fails if any read group contains one of those characters, or spaces in `ID` or `SM`, unless `--permit-dangerous-characters` is given
+
 ## 2026 February
 
 ### Added

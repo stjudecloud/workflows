@@ -77,7 +77,11 @@ workflow read_group_to_string {
             help: "If `true`, the read group string will be prefixed with `@RG` and tab escape sequence (`\t`) delimiters will be used instead of space delimiters.",
         }
         split_on_field: "Split the ReadGroup into separate array elements, one per field, instead of a single `String`. Behavior is undefined if `format_as_sam_record == true`."
-        restrictive: "If true, run a stricter validation of field values. Otherwise, check against SAM spec-defined values."
+        permit_dangerous_characters: {
+            description: "Permit shell metacharacters in `ReadGroup` fields?",
+            help: "Shell metacharacters are `$`, `` ` ``, `\"`, `'`, `\\`, `;`, `|`, `&`, `<`, `>`, `(`, and `)`. If `false`, these characters are rejected in any field, and spaces are rejected in the `ID` and `SM` fields. If `true`, fields are only checked against the SAM specification.",
+            warning: "**Enabling this is dangerous.** The SAM specification permits these characters, but they are a common vector for shell injection in downstream tools. Only enable this for trusted inputs.",
+        }
     }
 
     input {
@@ -85,13 +89,13 @@ workflow read_group_to_string {
         Array[String] required_fields = ["SM"]
         Boolean format_as_sam_record = false
         Boolean split_on_field = false
-        Boolean restrictive = true
+        Boolean permit_dangerous_characters = false
     }
 
     call validate_read_group {
         read_group,
         required_fields,
-        restrictive,
+        permit_dangerous_characters,
     }
     call inner_read_group_to_string after validate_read_group {
         read_group,
@@ -117,21 +121,32 @@ task get_read_groups {
 
     parameter_meta {
         bam: "Input BAM format file to get read groups from"
+        permit_dangerous_characters: {
+            description: "Permit shell metacharacters in `ReadGroup` fields?",
+            help: "Shell metacharacters are `$`, `` ` ``, `\"`, `'`, `\\`, `;`, `|`, `&`, `<`, `>`, `(`, and `)`. If `false`, these characters are rejected in any field, and spaces are rejected in the `ID` and `SM` fields. If `true`, fields are only checked against the SAM specification.",
+            warning: "**Enabling this is dangerous.** The SAM specification permits these characters, but they are a common vector for shell injection in downstream tools. Only enable this for trusted inputs.",
+        }
         modify_disk_size_gb: "Add to or subtract from dynamic disk space allocation. Default disk size is determined by the size of the inputs. Specified in GB."
     }
 
     input {
         File bam
+        Boolean permit_dangerous_characters = false
         Int modify_disk_size_gb = 0
     }
 
     Float bam_size = size(bam, "GB")
     Int disk_size_gb = ceil(bam_size) + 10 + modify_disk_size_gb
 
+    # `dangerous_characters` must stay in sync with `validate_read_group` below.
+    env String dangerous_characters = "$`\"'\\;|&<>()"
+
     command <<<
         set -euo pipefail
 
         python3 /scripts/data_structures/get_read_groups.py \
+            --dangerous-characters "$dangerous_characters" \
+            ~{if permit_dangerous_characters then "--permit-dangerous-characters" else ""} \
             "~{bam}" \
             read_groups.json
     >>>
@@ -142,7 +157,7 @@ task get_read_groups {
 
     requirements {
         disks: "~{disk_size_gb} GB"
-        container: "ghcr.io/stjudecloud/util:3.0.4"
+        container: "ghcr.io/stjudecloud/util:3.0.5"
         maxRetries: 1
     }
 }
@@ -156,19 +171,21 @@ task validate_read_group {
     parameter_meta {
         required_fields: "Array of read group fields that must be defined. The ID field is always required and does not need to be specified."
         read_group: "`ReadGroup` struct to validate"
-        restrictive: "If true, run a stricter validation of field values. Otherwise, check against SAM spec-defined values."
+        permit_dangerous_characters: {
+            description: "Permit shell metacharacters in `ReadGroup` fields?",
+            help: "Shell metacharacters are `$`, `` ` ``, `\"`, `'`, `\\`, `;`, `|`, `&`, `<`, `>`, `(`, and `)`. If `false`, these characters are rejected in any field, and spaces are rejected in the `ID` and `SM` fields. If `true`, fields are only checked against the SAM specification.",
+            warning: "**Enabling this is dangerous.** The SAM specification permits these characters, but they are a common vector for shell injection in downstream tools. Only enable this for trusted inputs.",
+        }
     }
 
     input {
         Array[String] required_fields
         ReadGroup read_group
-        Boolean restrictive
+        Boolean permit_dangerous_characters
     }
 
     # The SAM spec allows any printable ASCII character in header fields.
     String sam_spec_pattern = "[\\ -~]+"
-    # We have the opinion that is too permissive for ID and SM.
-    String restrictive_pattern = "\\ "  # Disallow spaces
     Array[String] platforms = [
         "CAPILLARY",
         "DNBSEQ",
@@ -184,190 +201,76 @@ task validate_read_group {
         "ULTIMA",
     ]
 
+    # SECURITY: untrusted input, see "Untrusted string inputs" in best-practices.md
+    # `dangerous_characters` must stay in sync with `get_read_groups` above.
+    env String dangerous_characters = "$`\"'\\;|&<>()"
+    env String id = read_group.ID
+    env String bc = select_first([read_group.BC, ""])
+    env String cn = select_first([read_group.CN, ""])
+    env String ds = select_first([read_group.DS, ""])
+    env String dt = select_first([read_group.DT, ""])
+    env String fo = select_first([read_group.FO, ""])
+    env String ks = select_first([read_group.KS, ""])
+    env String lb = select_first([read_group.LB, ""])
+    env String pg = select_first([read_group.PG, ""])
+    env String pi = "~{read_group.PI}"
+    env String pl = select_first([read_group.PL, ""])
+    env String pm = select_first([read_group.PM, ""])
+    env String pu = select_first([read_group.PU, ""])
+    env String sm = select_first([read_group.SM, ""])
+
     command <<<
         set -euo pipefail
 
         exit_code=0
-        if ~{restrictive}; then
-            if [[ "~{read_group.ID}" =~ ~{restrictive_pattern} ]]
-            then
-                >&2 echo "ID must not contain spaces"
-                exit_code=1
-            fi
-        fi
-        if [[ ! "~{read_group.ID}" =~ ^~{sam_spec_pattern}$ ]]; then
-            >&2 echo "ID must match pattern ~{sam_spec_pattern}"
-            exit_code=1
-        fi
-        if [ "$(echo "~{sep(" ", required_fields)}" | grep -Ewc "SM")" -eq 1 ]; then
-            if [ -z "~{read_group.SM}" ]; then
-                >&2 echo "SM is required"
-                exit_code=1
-            fi
-        fi
-        if ~{defined(read_group.SM)}; then
-            if ~{restrictive}; then
-                if [[ "~{read_group.SM}" =~ ~{restrictive_pattern} ]]
+
+        validate_field() {
+            local tag="$1" value="$2" pattern="$3"
+            if [ -z "$value" ]; then
+                if [ "$tag" = "ID" ] \
+                    || echo "~{sep(" ", required_fields)}" | grep -Ewq "$tag"
                 then
-                    >&2 echo "SM must not contain spaces"
+                    >&2 echo "$tag is required"
+                    exit_code=1
+                fi
+                return 0
+            fi
+            if ! ~{permit_dangerous_characters}; then
+                if printf '%s' "$value" | grep -q "[$dangerous_characters]"; then
+                    >&2 echo "$tag must not contain any of these characters: $dangerous_characters"
+                    exit_code=1
+                fi
+                if [[ "$tag" =~ ^(ID|SM)$ && "$value" == *" "* ]]; then
+                    >&2 echo "$tag must not contain spaces"
                     exit_code=1
                 fi
             fi
-            if [[ ! "~{read_group.SM}" =~ ^~{sam_spec_pattern}$ ]]; then
-                >&2 echo "SM must match pattern ~{sam_spec_pattern}"
+            if [[ ! "$value" =~ ^(${pattern})$ ]]; then
+                >&2 echo "$tag must match pattern $pattern"
                 exit_code=1
             fi
-        fi
-        if [ "$(echo "~{sep(" ", required_fields)}" | grep -Ewc "BC")" -eq 1 ]; then
-            if [ -z "~{read_group.BC}" ]; then
-                >&2 echo "BC is required"
-                exit_code=1
-            fi
-        fi
-        if ~{defined(read_group.BC)}; then
-            if [[ ! "~{read_group.BC}" =~ ^~{sam_spec_pattern}$ ]]; then
-                >&2 echo "BC must match pattern ~{sam_spec_pattern}"
-                exit_code=1
-            fi
-        fi
-        if [ "$(echo "~{sep(" ", required_fields)}" | grep -Ewc "CN")" -eq 1 ]; then
-            if [ -z "~{read_group.CN}" ]; then
-                >&2 echo "CN is required"
-                exit_code=1
-            fi
-        fi
-        if ~{defined(read_group.CN)}; then
-            if [[ ! "~{read_group.CN}" =~ ^~{sam_spec_pattern}$ ]]; then
-                >&2 echo "CN must match pattern ~{sam_spec_pattern}"
-                exit_code=1
-            fi
-        fi
-        if [ "$(echo "~{sep(" ", required_fields)}" | grep -Ewc "DS")" -eq 1 ]; then
-            if [ -z "~{read_group.DS}" ]; then
-                >&2 echo "DS is required"
-                exit_code=1
-            fi
-        fi
-        if ~{defined(read_group.DS)}; then
-            if [[ ! "~{read_group.DS}" =~ ^~{sam_spec_pattern}$ ]]; then
-                >&2 echo "DS must match pattern ~{sam_spec_pattern}"
-                exit_code=1
-            fi
-        fi
-        if [ "$(echo "~{sep(" ", required_fields)}" | grep -Ewc "DT")" -eq 1 ]; then
-            if [ -z "~{read_group.DT}" ]; then
-                >&2 echo "DT is required"
-                exit_code=1
-            fi
-        fi
-        if ~{defined(read_group.DT)}; then
-            if [[ ! "~{read_group.DT}" =~ ^~{sam_spec_pattern}$ ]]; then
-                >&2 echo "DT must match pattern ~{sam_spec_pattern}"
-                exit_code=1
-            fi
-        fi
-        if [ "$(echo "~{sep(" ", required_fields)}" | grep -Ewc "FO")" -eq 1 ]; then
-            if [ -z "~{read_group.FO}" ]; then
-                >&2 echo "FO is required"
-                exit_code=1
-            fi
-        fi
-        if ~{defined(read_group.FO)}; then
-            if [[ ! "~{read_group.FO}" =~ ^\*|[ACMGRSVTWYHKDBN]+$ ]]; then
-                >&2 echo "FO must match pattern \*|[ACMGRSVTWYHKDBN]+"
-                exit_code=1
-            fi
-        fi
-        if [ "$(echo "~{sep(" ", required_fields)}" | grep -Ewc "KS")" -eq 1 ]; then
-            if [ -z "~{if defined(read_group.KS) then read_group.KS else ""}" ]; then
-                >&2 echo "KS is required"
-                exit_code=1
-            fi
-        fi
-        if ~{defined(read_group.KS)}; then
-            if [[ ! "~{read_group.KS}" =~ ^~{sam_spec_pattern}$ ]]; then
-                >&2 echo "KS must match pattern ~{sam_spec_pattern}"
-                exit_code=1
-            fi
-        fi
-        if [ "$(echo "~{sep(" ", required_fields)}" | grep -Ewc "LB")" -eq 1 ]; then
-            if [ -z "~{read_group.LB}" ]; then
-                >&2 echo "LB is required"
-                exit_code=1
-            fi
-        fi
-        if ~{defined(read_group.LB)}; then
-            if [[ ! "~{read_group.LB}" =~ ^~{sam_spec_pattern}$ ]]; then
-                >&2 echo "LB must match pattern ~{sam_spec_pattern}"
-                exit_code=1
-            fi
-        fi
-        if [ "$(echo "~{sep(" ", required_fields)}" | grep -Ewc "PG")" -eq 1 ]; then
-            if [ -z "~{read_group.PG}" ]; then
-                >&2 echo "PG is required"
-                exit_code=1
-            fi
-        fi
-        if ~{defined(read_group.PG)}; then
-            if [[ ! "~{read_group.PG}" =~ ^~{sam_spec_pattern}$ ]]; then
-                >&2 echo "PG must match pattern ~{sam_spec_pattern}"
-                exit_code=1
-            fi
-        fi
-        if [ "$(echo "~{sep(" ", required_fields)}" | grep -Ewc "PI")" -eq 1 ]; then
-            if [ -z "~{read_group.PI}" ]; then
-                >&2 echo "PI is required"
-                exit_code=1
-            fi
-        fi
-        if ~{defined(read_group.PI)}; then
-            if [[ ! "~{read_group.PI}" =~ ^[0-9]+$ ]]; then
-                >&2 echo "PI must match pattern [0-9]+"
-                exit_code=1
-            fi
-        fi
-        if [ "$(echo "~{sep(" ", required_fields)}" | grep -Ewc "PL")" -eq 1 ]; then
-            if [ -z "~{read_group.PL}" ]; then
-                >&2 echo "PL is required"
-                exit_code=1
-            fi
-        fi
-        if ~{defined(read_group.PL)}; then
-            if [[ ! "~{read_group.PL}" =~ ^~{sep("|", platforms)}$ ]]; then
-                >&2 echo "PL must match pattern ~{sep("|", platforms)}"
-                exit_code=1
-            fi
-        fi
-        if [ "$(echo "~{sep(" ", required_fields)}" | grep -Ewc "PM")" -eq 1 ]; then
-            if [ -z "~{read_group.PM}" ]; then
-                >&2 echo "PM is required"
-                exit_code=1
-            fi
-        fi
-        if ~{defined(read_group.PM)}; then
-            if [[ ! "~{read_group.PM}" =~ ^~{sam_spec_pattern}$ ]]; then
-                >&2 echo "PM must match pattern ~{sam_spec_pattern}"
-                exit_code=1
-            fi
-        fi
-        if [ "$(echo "~{sep(" ", required_fields)}" | grep -Ewc "PU")" -eq 1 ]; then
-            if [ -z "~{read_group.PU}" ]; then
-                >&2 echo "PU is required"
-                exit_code=1
-            fi
-        fi
-        if ~{defined(read_group.PU)}; then
-            if [[ ! "~{read_group.PU}" =~ ^~{sam_spec_pattern}$ ]]; then
-                >&2 echo "PU must match pattern ~{sam_spec_pattern}"
-                exit_code=1
-            fi
-        fi
+        }
+
+        validate_field ID "$id" "~{sam_spec_pattern}"
+        validate_field BC "$bc" "~{sam_spec_pattern}"
+        validate_field CN "$cn" "~{sam_spec_pattern}"
+        validate_field DS "$ds" "~{sam_spec_pattern}"
+        validate_field DT "$dt" "~{sam_spec_pattern}"
+        validate_field FO "$fo" "\*|[ACMGRSVTWYHKDBN]+"
+        validate_field KS "$ks" "~{sam_spec_pattern}"
+        validate_field LB "$lb" "~{sam_spec_pattern}"
+        validate_field PG "$pg" "~{sam_spec_pattern}"
+        validate_field PI "$pi" "[0-9]+"
+        validate_field PL "$pl" "~{sep("|", platforms)}"
+        validate_field PM "$pm" "~{sam_spec_pattern}"
+        validate_field PU "$pu" "~{sam_spec_pattern}"
+        validate_field SM "$sm" "~{sam_spec_pattern}"
 
         exit $exit_code
     >>>
 
     requirements {
-        container: "ghcr.io/stjudecloud/util:3.0.4"
+        container: "ghcr.io/stjudecloud/util:3.0.5"
         maxRetries: 1
     }
 }
@@ -403,27 +306,51 @@ task inner_read_group_to_string {
         then "\n"
         else " "
 
+    # SECURITY: untrusted input, see "Untrusted string inputs" in best-practices.md
+    env String id = read_group.ID
+    env String bc = select_first([read_group.BC, ""])
+    env String cn = select_first([read_group.CN, ""])
+    env String ds = select_first([read_group.DS, ""])
+    env String dt = select_first([read_group.DT, ""])
+    env String fo = select_first([read_group.FO, ""])
+    env String ks = select_first([read_group.KS, ""])
+    env String lb = select_first([read_group.LB, ""])
+    env String pg = select_first([read_group.PG, ""])
+    env String pi = "~{read_group.PI}"
+    env String pl = select_first([read_group.PL, ""])
+    env String pm = select_first([read_group.PM, ""])
+    env String pu = select_first([read_group.PU, ""])
+    env String sm = select_first([read_group.SM, ""])
+
     command <<<
         set -euo pipefail
 
+        emit_field() {
+            local tag="$1" value="$2"
+            if [ -n "$value" ]; then
+                printf '%s%s:%s' "~{delimiter}" "$tag" "$value"
+            fi
+        }
+
         if ~{format_as_sam_record}; then
-            echo -n "@RG~{delimiter}" > out.txt
+            printf '%s' "@RG~{delimiter}" > out.txt
         fi
         {
-            echo -n "~{"ID:" + read_group.ID}"  # required field. All others optional
-            echo -n "~{delimiter + "BC:" + read_group.BC}"
-            echo -n "~{delimiter + "CN:" + read_group.CN}"
-            echo -n "~{delimiter + "DS:" + read_group.DS}"
-            echo -n "~{delimiter + "DT:" + read_group.DT}"
-            echo -n "~{delimiter + "FO:" + read_group.FO}"
-            echo -n "~{delimiter + "KS:" + read_group.KS}"
-            echo -n "~{delimiter + "LB:" + read_group.LB}"
-            echo -n "~{delimiter + "PG:" + read_group.PG}"
-            echo -n "~{delimiter + "PI:" + read_group.PI}"
-            echo -n "~{delimiter + "PL:" + read_group.PL}"
-            echo -n "~{delimiter + "PM:" + read_group.PM}"
-            echo -n "~{delimiter + "PU:" + read_group.PU}"
-            echo "~{delimiter + "SM:" + read_group.SM}"
+            printf 'ID:%s' "$id"  # required field. All others optional
+            emit_field BC "$bc"
+            emit_field CN "$cn"
+            emit_field DS "$ds"
+            emit_field DT "$dt"
+            emit_field FO "$fo"
+            emit_field KS "$ks"
+            emit_field LB "$lb"
+            emit_field PG "$pg"
+            emit_field PI "$pi"
+            emit_field PL "$pl"
+            emit_field PM "$pm"
+            emit_field PU "$pu"
+            emit_field SM "$sm"
+            echo
         } >> out.txt
     >>>
 
@@ -438,7 +365,7 @@ task inner_read_group_to_string {
     }
 
     requirements {
-        container: "ghcr.io/stjudecloud/util:3.0.4"
+        container: "ghcr.io/stjudecloud/util:3.0.5"
         maxRetries: 1
     }
 }

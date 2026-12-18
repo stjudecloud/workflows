@@ -36,7 +36,7 @@ task compute_checksum {
 
     requirements {
         disks: "~{disk_size_gb} GB"
-        container: "ghcr.io/stjudecloud/util:3.0.4"
+        container: "ghcr.io/stjudecloud/util:3.0.5"
         maxRetries: 1
     }
 }
