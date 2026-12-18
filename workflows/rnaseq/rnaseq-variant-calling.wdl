@@ -129,5 +129,3 @@ workflow rnaseq_variant_calling {
         File variant_filtered_vcf_index = variant_filtration.vcf_filtered_index
     }
 }
-    }
-}
