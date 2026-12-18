@@ -1,0 +1,224 @@
+# All tests download from NCBI and require network access.
+# dbGaP access via `ngc` cannot be tested with public data.
+# Fixture runs:
+#   SRR13018275: Paired-End, unaligned (~3 MB)
+#   SRR1056036: Single-End, unaligned (~5 MB)
+#   SRR11059945: Paired-End, aligned (~9 MB)
+#   SRR11059940: Single-End, aligned (~2 MB)
+sra_metadata:
+  - name: paired_end_unaligned
+    inputs:
+      accession:
+        - SRR13018275
+    assertions:
+      outputs:
+        spots:
+          - IntEquals: 19318
+        paired_end:
+          - BoolEquals: true
+        aligned:
+          - BoolEquals: false
+  - name: single_end_unaligned
+    inputs:
+      accession:
+        - SRR1056036
+    assertions:
+      outputs:
+        spots:
+          - IntEquals: 19467
+        paired_end:
+          - BoolEquals: false
+        aligned:
+          - BoolEquals: false
+  - name: paired_end_aligned
+    inputs:
+      accession:
+        - SRR11059945
+    assertions:
+      outputs:
+        spots:
+          - IntEquals: 186576
+        paired_end:
+          - BoolEquals: true
+        aligned:
+          - BoolEquals: true
+  - name: single_end_aligned
+    inputs:
+      accession:
+        - SRR11059940
+    assertions:
+      outputs:
+        paired_end:
+          - BoolEquals: false
+        aligned:
+          - BoolEquals: true
+  - name: invalid_accession_fails
+    inputs:
+      accession:
+        - SRR0000000000
+    assertions:
+      should_fail: true
+prefetch:
+  - name: works
+    inputs:
+      $runs:
+        accession:
+          - SRR13018275
+          - SRR11059940
+        sra_size_gb:
+          - 0.003
+          - 0.003
+fasterq_dump:
+  - name: paired_end
+    inputs:
+      sra:
+        - https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR13018275/SRR13018275
+    assertions:
+      outputs:
+        read_one_fastq_gz:
+          - Defined: true
+        read_two_fastq_gz:
+          - Defined: true
+        single_end_reads_fastq_gz:
+          - Defined: false
+  - name: paired_end_with_singletons
+    inputs:
+      sra:
+        - https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR11059945/SRR11059945
+    assertions:
+      outputs:
+        read_one_fastq_gz:
+          - Defined: true
+        read_two_fastq_gz:
+          - Defined: true
+        singleton_reads_fastq_gz:
+          - Defined: true
+        single_end_reads_fastq_gz:
+          - Defined: false
+  - name: discard_singletons
+    inputs:
+      sra:
+        - https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR11059945/SRR11059945
+      output_singletons:
+        - false
+    assertions:
+      outputs:
+        singleton_reads_fastq_gz:
+          - Defined: false
+  - name: single_end
+    inputs:
+      sra:
+        - https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR1056036/SRR1056036
+    assertions:
+      outputs:
+        read_one_fastq_gz:
+          - Defined: false
+        read_two_fastq_gz:
+          - Defined: false
+        single_end_reads_fastq_gz:
+          - Defined: true
+  - name: technical_reads_excluded
+    # SRR000021: 454, 205 MB; spots are technical, biological, technical, biological
+    tags: [ slow ]
+    inputs:
+      sra:
+        - https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR000021/SRR000021
+    assertions:
+      outputs:
+        read_one_fastq_gz:
+          - Defined: true
+        read_two_fastq_gz:
+          - Defined: true
+        singleton_reads_fastq_gz:
+          - Defined: true
+        multi_read_fastqs_gz:
+          - Length: 0
+  - name: technical_reads_included
+    tags: [ slow ]
+    inputs:
+      sra:
+        - https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR000021/SRR000021
+      include_technical:
+        - true
+    assertions:
+      outputs:
+        read_one_fastq_gz:
+          - Defined: false
+        read_two_fastq_gz:
+          - Defined: false
+        singleton_reads_fastq_gz:
+          - Defined: false
+        single_end_reads_fastq_gz:
+          - Defined: false
+        multi_read_fastqs_gz:
+          - Length: 4
+          - First:
+              Name: SRR000021.read_1.fastq.gz
+          - Last:
+              Name: SRR000021.read_4.fastq.gz
+download_fastq:
+  - name: paired_end
+    inputs:
+      accession:
+        - SRR13018275
+      sra_size_gb:
+        - 0.003
+    assertions:
+      outputs:
+        read_one_fastq_gz:
+          - Defined: true
+        read_two_fastq_gz:
+          - Defined: true
+        single_end_reads_fastq_gz:
+          - Defined: false
+  - name: single_end
+    inputs:
+      accession:
+        - SRR1056036
+      sra_size_gb:
+        - 0.005
+    assertions:
+      outputs:
+        read_one_fastq_gz:
+          - Defined: false
+        read_two_fastq_gz:
+          - Defined: false
+        single_end_reads_fastq_gz:
+          - Defined: true
+sam_dump:
+  - name: bam
+    inputs:
+      sra:
+        - https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR11059945/SRR11059945
+        - https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR11059940/SRR11059940
+      include_unaligned:
+        - true
+        - false
+    assertions:
+      outputs:
+        bam:
+          - Defined: true
+        bam_index:
+          - Defined: true
+        sam_gz:
+          - Defined: false
+  - name: sam
+    inputs:
+      sra:
+        - https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR11059940/SRR11059940
+      output_sam:
+        - true
+    assertions:
+      outputs:
+        bam:
+          - Defined: false
+        sam_gz:
+          - Defined: true
+  - name: unaligned_run_fails
+    inputs:
+      sra:
+        - https://sra-pub-run-odp.s3.amazonaws.com/sra/SRR13018275/SRR13018275
+    assertions:
+      exit_code: 1
+      stderr:
+        - contains no alignments

@@ -76,7 +76,10 @@ workflow read_group_to_string {
             description: "Format the `ReadGroup` as a SAM record?",
             help: "If `true`, the read group string will be prefixed with `@RG` and tab escape sequence (`\t`) delimiters will be used instead of space delimiters.",
         }
-        split_on_field: "Split the ReadGroup into separate array elements, one per field, instead of a single `String`. Behavior is undefined if `format_as_sam_record == true`."
+        split_on_field: {
+            description: "Split the ReadGroup into separate array elements, one per field, instead of a single `String`.",
+            help: "Behavior is undefined if `format_as_sam_record == true`.",
+        }
         restrictive: "If true, run a stricter validation of field values. Otherwise, check against SAM spec-defined values."
     }
 

@@ -1,0 +1,39 @@
+bam_to_fastqs:
+  - name: split
+    inputs:
+      bam:
+        - bams/test.PE.2_RGs.Aligned.out.sorted.bam
+      paired_end:
+        - true
+    assertions:
+      outputs:
+        read1s:
+          - Length: 2
+        read2s:
+          - Length: 2
+  - name: concatenate
+    inputs:
+      bam:
+        - bams/test.PE.2_RGs.Aligned.out.sorted.bam
+      paired_end:
+        - true
+      concatenate:
+        - true
+    assertions:
+      outputs:
+        read1s:
+          - Length: 1
+        read2s:
+          - Length: 1
+  - name: concatenate_single_end
+    inputs:
+      bam:
+        - bams/test.PE.2_RGs.Aligned.out.sorted.bam
+      paired_end:
+        - false
+      concatenate:
+        - true
+    assertions:
+      outputs:
+        read1s:
+          - Length: 1

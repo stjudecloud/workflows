@@ -28,6 +28,7 @@
         "Bioc",
         // file formats
         "FASTQ",
+        "sralite",
         "fastq",
         "fastqs",
         "FASTA",
@@ -43,6 +44,10 @@
         "bgzipped",
         // tools & programs
         "samtools",
+        "libdeflate",
+        "fasterq",
+        "pigz",
+        "unpigz",
         "fastp",
         "fastqc",
         "fqlint",
@@ -84,6 +89,7 @@
         "SMRTbell",
         // tool subcommands & flags
         "flagstat",
+        "platf",
         "markdup",
         "markdups",
         "mkdup",
@@ -312,6 +318,10 @@
         "pyproject",
         // HPC / infra
         "pipefail",
+        "gsub",
+        "esac",
+        "nullglob",
+        "shopt",
         "bjobs",
         "bjobid",
         "bkill",

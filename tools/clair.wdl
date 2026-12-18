@@ -91,7 +91,10 @@ task clair3 {
         warning: "Only the `ilmn` `model`/`platform` combination is exercised by this repository's tests. Other models are provided as-is."
         outputs: {
             pileup_vcf: "VCF file with variants called using pileup model",
-            full_alignment_vcf: "VCF file with variants called using full-alignment model. Undefined if no full-alignment candidates were selected (e.g. too few or no low-quality variants in the pileup output for the called region).",
+            full_alignment_vcf: {
+                description: "VCF file with variants called using full-alignment model",
+                help: "Undefined if no full-alignment candidates were selected (e.g. too few or no low-quality variants in the pileup output for the called region).",
+            },
             merged_vcf: "Final merged VCF file with variants from both models",
         }
     }

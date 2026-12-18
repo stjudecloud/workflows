@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
+## 2026 December
+
+### Added
+
+- New `sra.wdl` tool wrapper for the SRA Toolkit, with `sra_metadata`, `prefetch`, `fasterq_dump`, `download_fastq`, and `sam_dump` tasks
+
 ## 2026 November
 
 ### Added
