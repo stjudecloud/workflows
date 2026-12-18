@@ -54,6 +54,33 @@ mutect2:
       normal_sample_name:
         - test
 
+  - name: with_intervals
+    tags: [slow]
+    inputs:
+      $reference:
+        reference_fasta:
+          - reference/GRCh38.chrY_chrM.fa
+        reference_fasta_index:
+          - reference/GRCh38.chrY_chrM.fa.fai
+        reference_fasta_dict:
+          - reference/GRCh38.chrY_chrM.dict
+      $normal:
+        normal_bam:
+          - bams/test.bwa_aln_pe.chrY_chrM.bam
+        normal_bam_index:
+          - bams/test.bwa_aln_pe.chrY_chrM.bam.bai
+      $tumor:
+        tumor_bam:
+          - bams/test.bwa_aln_pe.with_variants.chrY_chrM.bam
+        tumor_bam_index:
+          - bams/test.bwa_aln_pe.with_variants.chrY_chrM.bam.bai
+      intervals:
+        - reference/GRCh38.chrY_chrM.interval_list
+      tumor_sample_name:
+        - tumor
+      normal_sample_name:
+        - test
+
 get_pileup_summaries:
   - name: works
     inputs:
@@ -113,3 +140,42 @@ filter_mutect:
         - mutect2/test.bwa_aln_pe.with_variants.chrY_chrM_pileup_summaries.contamination.table
       maf_segments:
         - mutect2/test.bwa_aln_pe.with_variants.chrY_chrM_pileup_summaries.segments.table
+
+  - name: with_orientation_priors
+    inputs:
+      $reference:
+        reference_fasta:
+          - reference/GRCh38.chrY_chrM.fa
+        reference_fasta_index:
+          - reference/GRCh38.chrY_chrM.fa.fai
+        reference_fasta_dict:
+          - reference/GRCh38.chrY_chrM.dict
+      $unfiltered:
+        unfiltered_somatic_vcf:
+          - vcfs/test.bwa_aln_pe.chrY_chrM.mutect2.vcf.gz
+        unfiltered_somatic_vcf_index:
+          - vcfs/test.bwa_aln_pe.chrY_chrM.mutect2.vcf.gz.tbi
+        unfiltered_somatic_vcf_stats:
+          - vcfs/test.bwa_aln_pe.chrY_chrM.mutect2.vcf.gz.stats
+      contamination_table:
+        - mutect2/test.bwa_aln_pe.with_variants.chrY_chrM_pileup_summaries.contamination.table
+      maf_segments:
+        - mutect2/test.bwa_aln_pe.with_variants.chrY_chrM_pileup_summaries.segments.table
+      orientation_priors:
+        - mutect2/test.bwa_aln_pe.with_variants.chrY_chrM.artifact-prior.tar.gz
+
+merge_mutect_stats:
+  - name: works
+    inputs:
+      stats:
+        - - mutect2/test.bwa_aln_pe.with_variants.chrY_chrM.chrY.mutect2.vcf.gz.stats
+          - mutect2/test.bwa_aln_pe.with_variants.chrY_chrM.chrM.mutect2.vcf.gz.stats
+
+learn_read_orientation_model:
+  - name: works
+    inputs:
+      f1r2_tar_gz:
+        - - mutect2/test.bwa_aln_pe.with_variants.chrY_chrM.chrY.f1r2.tar.gz
+          - mutect2/test.bwa_aln_pe.with_variants.chrY_chrM.chrM.f1r2.tar.gz
+      memory_gb:
+        - 4

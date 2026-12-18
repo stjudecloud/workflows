@@ -89,13 +89,13 @@ workflow haplotype_caller {
         call gatk4.haplotype_caller {
             bam = apply_bqsr.recalibrated_bam,
             bam_index = apply_bqsr.recalibrated_bam_index,
-            interval_list,
+            interval_list = scatter_interval_list.interval_lists_scatter[index],
             fasta = reference_fasta,
             fasta_index = reference_fasta_index,
             dict = reference_dict,
             dbSNP_vcf,
             dbSNP_vcf_index,
-            prefix,
+            prefix = prefix + "." + index,
             reference_confidence = RefConfidence.GVCF,
         }
     }

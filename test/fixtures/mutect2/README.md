@@ -27,3 +27,23 @@ Tumor segmentation output of the same `gatk CalculateContamination` invocation t
 ## test.bwa_aln_pe.with_variants.chrY_chrM_pileup_summaries.table
 
 Output of `gatk GetPileupSummaries` run on `test/fixtures/bams/test.bwa_aln_pe.with_variants.chrY_chrM.bam` (tumor sample) over the sites in `af-only-gnomad.hg38.chrY_chrM.vcf.gz`. Used as the `tumor_pileups` input for the `calculate_contamination` task.
+
+## test.bwa_aln_pe.with_variants.chrY_chrM.artifact-prior.tar.gz
+
+Output of `gatk LearnReadOrientationModel` on the two F1R2 archives below (from the `mutect2` workflow scattered over `test/fixtures/reference/GRCh38.chrY_chrM.interval_list` with `scatter_count` 2). Used as the `orientation_priors` input for the `filter_mutect` task.
+
+## test.bwa_aln_pe.with_variants.chrY_chrM.chrM.f1r2.tar.gz
+
+F1R2 counts (`--f1r2-tar-gz`) from `gatk Mutect2` run on `test/fixtures/bams/test.bwa_aln_pe.with_variants.chrY_chrM.bam` (tumor) and `test/fixtures/bams/test.bwa_aln_pe.chrY_chrM.bam` (normal), restricted to `chrM`. Used, with the `chrY` archive, as the `f1r2_tar_gz` input for the `learn_read_orientation_model` task.
+
+## test.bwa_aln_pe.with_variants.chrY_chrM.chrM.mutect2.vcf.gz.stats
+
+Mutect2 stats file from the same `chrM` run. Used, with the `chrY` stats file, as the `stats` input for the `merge_mutect_stats` task.
+
+## test.bwa_aln_pe.with_variants.chrY_chrM.chrY.f1r2.tar.gz
+
+As `test.bwa_aln_pe.with_variants.chrY_chrM.chrM.f1r2.tar.gz`, restricted to `chrY`.
+
+## test.bwa_aln_pe.with_variants.chrY_chrM.chrY.mutect2.vcf.gz.stats
+
+As `test.bwa_aln_pe.with_variants.chrY_chrM.chrM.mutect2.vcf.gz.stats`, restricted to `chrY`.

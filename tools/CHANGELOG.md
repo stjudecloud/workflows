@@ -14,10 +14,13 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 - `bcftools.wdl` with a `view` task (include/exclude expressions), used to drop `ALT=*` records before `truvari.bench` in `benchmark-variant-calls`
 - `parabricks.wdl` with `fq2bam` and `deepvariant` tasks (NVIDIA Parabricks 4.8.0; GPU BWA-MEM with sorting and duplicate marking, and GPU DeepVariant)
 - `alt_contigs` input on `bwamem2.align` (placed as `<index prefix>.alt` next to the index) and `minimap2.align` (`--alt`) for ALT-aware mapping to a full reference
+- `merge_mutect_stats` (GATK MergeMutectStats) and `learn_read_orientation_model` (GATK LearnReadOrientationModel) tasks in `mutect2.wdl`, for scattered Mutect2 runs and read-orientation artifact filtering
+- `intervals` input on `mutect2.mutect2` (`-L`; e.g. one part of a scattered interval list) and `orientation_priors` input on `mutect2.filter_mutect` (`--ob-priors`)
 - `calling_regions_bed` and `calling_regions_index` inputs on `strelka.germline` and `strelka.somatic` (Strelka2 `--callRegions`, bgzipped and tabix-indexed BED). On GRCh38 with hs38d1 decoys, one batch of decoy contigs otherwise runs single-threaded for about a day.
 
 ### Changed
 
+- `mutect2.mutect2` now always writes F1R2 counts (`--f1r2-tar-gz`), exposed as the new `f1r2_tar_gz` output, so `learn_read_orientation_model` can use them.
 - `bwamem2.align` now passes `-K 10000000` by default (new `chunk_size` input). Without `-K`, BWA-MEM2 sizes each batch as 10,000,000 bases per thread and estimates insert sizes per batch, so alignments depended on `ncpu`. Alignments now match across thread counts, but differ slightly from earlier runs.
 
 ### Fixed

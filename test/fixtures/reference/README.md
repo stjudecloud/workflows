@@ -64,6 +64,10 @@ FASTA format GRCh38 reference containing `chrY` and `chrM` only
 
 FASTA index for GRCh38 reference containing `chrY` and `chrM` only
 
+## GRCh38.chrY_chrM.interval_list
+
+Picard interval list covering all of `chrY` and `chrM` in `GRCh38.chrY_chrM.fa` (header copied from `GRCh38.chrY_chrM.dict`). Used as the `intervals` input in the `mutect2` task tests and as the `calling_interval_list` for scattering the `mutect2` workflow.
+
 ## Homo_sapiens_assembly38.dbsnp138.top5000.vcf
 
 First 5000 records for hg38 from dbsnp version 138.

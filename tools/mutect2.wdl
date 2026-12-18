@@ -7,6 +7,7 @@ task mutect2 {
             somatic_vcf: "VCF file with somatic variants called by Mutect2",
             somatic_vcf_index: "Index file for the Mutect2 somatic variants VCF",
             stats: "VCF file with statistics about the Mutect2 somatic variant calls",
+            f1r2_tar_gz: "F1R2 counts for `LearnReadOrientationModel` (`--f1r2-tar-gz`)",
         }
     }
 
@@ -22,9 +23,13 @@ task mutect2 {
         germline_resource_vcf_index: "Index file for the germline resource VCF"
         panel_of_normals_vcf: "Optional VCF file with panel of normals for Mutect2, recommended to be generated from a large set of normal samples processed with Mutect2"
         panel_of_normals_vcf_index: "Index file for the panel of normals VCF"
+        intervals: {
+            description: "Optional file of genomic intervals to call in (`-L`)",
+            help: "Any format GATK accepts for `-L`, e.g. a Picard `.interval_list` or a BED file. Used to scatter Mutect2 across intervals; omit to call the whole genome.",
+        }
         normal_sample_name: "Name of the normal sample"
         tumor_sample_name: "Name of the tumor sample"
-        output_prefix: "Prefix for output file. The extension '.vcf.gz' will be added."
+        output_prefix: "Prefix for output files. The extensions '.vcf.gz' and '.f1r2.tar.gz' will be added."
         threads: "Number of threads to use"
         modify_disk_size_gb: "Additional disk size in GB to allocate"
     }
@@ -41,6 +46,7 @@ task mutect2 {
         File? germline_resource_vcf_index
         File? panel_of_normals_vcf
         File? panel_of_normals_vcf_index
+        File? intervals
         String normal_sample_name = basename(normal_bam, ".bam")
         String tumor_sample_name = basename(tumor_bam, ".bam")
         String output_prefix = "mutect2_somatic_variants"
@@ -91,6 +97,10 @@ task mutect2 {
             ~{if defined(panel_of_normals_vcf)
                 then "-panel-of-normals '" + panel + "'"
                 else ""} \
+            ~{if defined(intervals)
+                then "-L '" + select_first([intervals]) + "'"
+                else ""} \
+            --f1r2-tar-gz "~{output_prefix}.f1r2.tar.gz" \
             -O "~{output_prefix}.vcf.gz" \
             --native-pair-hmm-threads "~{threads}"
 
@@ -101,6 +111,7 @@ task mutect2 {
         File somatic_vcf = "~{output_prefix}.vcf.gz"
         File somatic_vcf_index = "~{output_prefix}.vcf.gz.tbi"
         File stats = "~{output_prefix}.vcf.gz.stats"
+        File f1r2_tar_gz = "~{output_prefix}.f1r2.tar.gz"
     }
 
     requirements {
@@ -129,6 +140,7 @@ task filter_mutect {
         reference_fasta_dict: "Dictionary file for the reference genome FASTA"
         contamination_table: "Table file with estimated contamination fraction and related metrics from GATK CalculateContamination"
         maf_segments: "Table file with segmented genomic intervals for MAF calculation from GATK CalculateContamination"
+        orientation_priors: "Optional read-orientation artifact priors from GATK LearnReadOrientationModel (`--ob-priors`)"
         prefix: "Prefix for output file. The extension '.vcf.gz' will be added."
         modify_disk_size_gb: "Additional disk size in GB to allocate"
     }
@@ -142,6 +154,7 @@ task filter_mutect {
         File reference_fasta_dict
         File contamination_table
         File maf_segments
+        File? orientation_priors
         String prefix = basename(unfiltered_somatic_vcf, ".vcf.gz") + "_filtered"
         Int modify_disk_size_gb = 0
     }
@@ -169,6 +182,11 @@ task filter_mutect {
             -V "~{basename(unfiltered_somatic_vcf)}" \
             --contamination-table "~{contamination_table}" \
             --tumor-segmentation "~{maf_segments}" \
+            ~{if defined(orientation_priors)
+                then "--ob-priors '" + select_first([
+                    orientation_priors,
+                ]) + "'"
+                else ""} \
             -O "~{prefix}.vcf.gz"
 
         find . -maxdepth 1 -type l -delete
@@ -319,5 +337,92 @@ task get_pileup_summaries {
         disks: "~{disk_size_gb} GB"
         maxRetries: 1
         cpu: 1
+    }
+}
+
+task merge_mutect_stats {
+    meta {
+        description: "Run GATK MergeMutectStats to combine the stats files of a scattered Mutect2 run"
+        outputs: {
+            merged_stats: "Combined Mutect2 stats file, for FilterMutectCalls",
+        }
+    }
+
+    parameter_meta {
+        stats: "Mutect2 stats files (`.vcf.gz.stats`), one per scattered interval set"
+        output_name: "Name of the combined stats file"
+    }
+
+    input {
+        Array[File]+ stats
+        String output_name = "merged.vcf.gz.stats"
+    }
+
+    command <<<
+        set -euo pipefail
+
+        gatk --java-options "-Xmx2g" \
+            MergeMutectStats \
+            ~{sep(" ", prefix("-stats ", squote(stats)))} \
+            -O "~{output_name}"
+    >>>
+
+    output {
+        File merged_stats = output_name
+    }
+
+    requirements {
+        container: "quay.io/biocontainers/gatk4:4.6.2.0--py310hdfd78af_1"
+        cpu: 1
+        memory: "4 GB"
+        disks: "10 GB"
+        maxRetries: 1
+    }
+}
+
+task learn_read_orientation_model {
+    meta {
+        description: "Run GATK LearnReadOrientationModel to estimate read-orientation artifact priors (e.g. FFPE, OxoG) from Mutect2 F1R2 counts"
+        outputs: {
+            orientation_priors: "Artifact prior table for FilterMutectCalls `--ob-priors`",
+        }
+    }
+
+    parameter_meta {
+        f1r2_tar_gz: "F1R2 count archives from Mutect2 (`--f1r2-tar-gz`), one per scattered interval set"
+        prefix: "Prefix for output file. The extension '.artifact-prior.tar.gz' will be added."
+        memory_gb: "RAM to allocate for the task in GB"
+        modify_disk_size_gb: "Additional disk size in GB to allocate"
+    }
+
+    input {
+        Array[File]+ f1r2_tar_gz
+        String prefix = "read_orientation_model"
+        Int memory_gb = 16
+        Int modify_disk_size_gb = 0
+    }
+
+    Int disk_size_gb = ceil(size(f1r2_tar_gz, "GB") * 2) + 10 + modify_disk_size_gb
+    Int java_heap_size = ceil(memory_gb * 0.9)
+
+    command <<<
+        set -euo pipefail
+
+        gatk --java-options "-Xmx~{java_heap_size}g" \
+            LearnReadOrientationModel \
+            ~{sep(" ", prefix("-I ", squote(f1r2_tar_gz)))} \
+            -O "~{prefix}.artifact-prior.tar.gz"
+    >>>
+
+    output {
+        File orientation_priors = "~{prefix}.artifact-prior.tar.gz"
+    }
+
+    requirements {
+        container: "quay.io/biocontainers/gatk4:4.6.2.0--py310hdfd78af_1"
+        cpu: 1
+        memory: "~{memory_gb} GB"
+        disks: "~{disk_size_gb} GB"
+        maxRetries: 1
     }
 }
