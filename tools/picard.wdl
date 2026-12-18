@@ -995,7 +995,7 @@ task create_sequence_dictionary {
             ~{"--GENOME_ASSEMBLY '" + assembly_name + "'"} \
             ~{"--URI '" + fasta_url + "'"} \
             ~{"--SPECIES '" + species + "'"} \
-            --OUTPUT "~{outfile_name}"
+            > "~{outfile_name}"
     >>>
 
     output {
