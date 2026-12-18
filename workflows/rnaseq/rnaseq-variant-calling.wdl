@@ -97,10 +97,11 @@ workflow rnaseq_variant_calling {
         call gatk.haplotype_caller {
             bam = apply_bqsr.recalibrated_bam,
             bam_index = apply_bqsr.recalibrated_bam_index,
+            prefix = prefix + "." + basename(list, ".interval_list"),
+            interval_list = list,
             fasta,
             fasta_index,
             dict,
-            interval_list = list,
             dbSNP_vcf,
             dbSNP_vcf_index,
         }

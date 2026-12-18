@@ -135,7 +135,7 @@ task split_n_cigar_reads {
         gatk \
             --java-options "-Xms4000m -Xmx~{java_heap_size}g" \
             SplitNCigarReads \
-            -R "~{fasta}" \
+            -R "$ref_fasta.fa" \
             -I "$bam_name" \
             -O "~{prefix}.bam" \
             -OBM true
@@ -177,8 +177,8 @@ task base_recalibrator {
         dict: "Dictionary file for FASTA format genome"
         dbSNP_vcf: "dbSNP VCF file"
         dbSNP_vcf_index: "dbSNP VCF index file"
-        known_indels_sites_vcfs: "List of VCF files containing known indels"
-        known_indels_sites_indices: "List of VCF index files corresponding to the VCF files in `known_indels_sites_vcfs`"
+        known_indels_sites_vcfs: "List of Gzipped VCF files containing known indels"
+        known_indels_sites_indices: "List of VCF TBI index files corresponding to the Gzipped VCF files in `known_indels_sites_vcfs`"
         outfile_name: "Name for the output recalibration report."
         use_original_quality_scores: "Use original quality scores from the input BAM. Default is to use recalibrated quality scores."
         memory_gb: "RAM to allocate for task, specified in GB"
@@ -222,7 +222,8 @@ task base_recalibrator {
         ln -sf "~{dict}" "$ref_fasta.dict"
 
         ln -sf "~{dbSNP_vcf}" "~{basename(dbSNP_vcf)}"
-        ln -sf "~{dbSNP_vcf_index}" "~{basename(dbSNP_vcf)}".tbi
+        dbsnp_index="~{dbSNP_vcf_index}"
+        ln -sf "$dbsnp_index" "~{basename(dbSNP_vcf)}.${dbsnp_index##*.}"
 
         while read -r vcf <&3 && read -r index <&4; do
             basename="$(basename "$vcf")"
