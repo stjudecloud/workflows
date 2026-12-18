@@ -160,6 +160,7 @@ workflow rnaseq_core {
         Int chim_score_drop_max = 30
     }
 
+    #@ except: StructOverMap
     Map[String, String] htseq_strandedness_mapping = {
         "Stranded-Reverse": "reverse",
         "Stranded-Forward": "yes",
