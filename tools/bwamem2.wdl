@@ -80,9 +80,9 @@ task align {
 
 task index {
     meta {
-        description: "Index a reference genome for alignment with minimap2"
+        description: "Index a reference genome for alignment with BWA-MEM2"
         outputs: {
-            reference_index: "The minimap2 index file for the reference genome",
+            reference_index: "The BWA-MEM2 index files for the reference genome, in a gzipped tarball",
         }
     }
 
@@ -99,15 +99,25 @@ task index {
     }
 
     Float input_fasta_size = size(reference_fasta, "GB")
-    Int disk_size_gb = ceil(input_fasta_size * 2) + 10 + modify_disk_size_gb
+    # Size disk from the uncompressed genome (about 4x a gzipped FASTA):
+    # the bwa-mem2 index is about 5-6x the genome size, and the tarball adds more.
+    String fasta_name = basename(reference_fasta)
+    Boolean fasta_is_gzipped = basename(fasta_name, ".gz") != fasta_name
+    Float uncompressed_fasta_size = if fasta_is_gzipped
+        then input_fasta_size * 4
+        else input_fasta_size
+    Int disk_size_gb = ceil(uncompressed_fasta_size * 10) + 10 + modify_disk_size_gb
     String bwa_db_out_name = db_name + ".tar.gz"
 
     command <<<
         set -euo pipefail
 
         ref_fasta=~{basename(reference_fasta, ".gz")}
-        gunzip -c "~{reference_fasta}" > "$ref_fasta" \
-            || ln -sf "~{reference_fasta}" "$ref_fasta"
+        if [[ "~{reference_fasta}" == *.gz ]]; then
+            gunzip -c "~{reference_fasta}" > "$ref_fasta"
+        else
+            ln -sf "~{reference_fasta}" "$ref_fasta"
+        fi
 
         bwa-mem2 index \
             "$ref_fasta"

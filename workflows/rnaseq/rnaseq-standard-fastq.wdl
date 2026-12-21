@@ -98,22 +98,33 @@ workflow rnaseq_standard_fastq {
         }
     }
 
+    # Single-end when no read two FASTQs are given
+    Boolean paired_end = length(read_two_fastqs_gz) > 0
+
     if (validate_input) {
-        scatter (reads in zip(read_one_fastqs_gz, read_two_fastqs_gz)) {
+        scatter (fastq_index in range(length(read_one_fastqs_gz))) {
             call fq.fqlint after parse_input {
-                read_one_fastq = reads.left,
-                read_two_fastq = reads.right,
+                read_one_fastq = read_one_fastqs_gz[fastq_index],
+                read_two_fastq = if paired_end
+                    then read_two_fastqs_gz[fastq_index]
+                    else None,
             }
         }
     }
 
     if (subsample_n_reads > 0) {
         Int reads_per_pair = ceil(subsample_n_reads / length(read_one_fastqs_gz))
-        scatter (reads in zip(read_one_fastqs_gz, read_two_fastqs_gz)) {
+        scatter (fastq_index in range(length(read_one_fastqs_gz))) {
             call fq.subsample after fqlint {
-                read_one_fastq = reads.left,
-                read_two_fastq = reads.right,
+                read_one_fastq = read_one_fastqs_gz[fastq_index],
+                read_two_fastq = if paired_end
+                    then read_two_fastqs_gz[fastq_index]
+                    else None,
                 record_count = reads_per_pair,
+                # Keep the whole FASTQ name, so read group IDs that follow the
+                # read number (e.g. `S_R1_RG1.fastq.gz`) stay in the output names
+                prefix = sub(basename(read_one_fastqs_gz[fastq_index]), "\\.(fastq|fq)(\\.gz)?$",
+                    ""),
             }
         }
     }

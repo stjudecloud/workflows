@@ -28,6 +28,14 @@ add_to_bam_header:
         - "@RG\t"
         - "@PG\tfoobar"
         - "@CO some comment"
+  # `read_group_to_string` with `format_as_sam_record` separates fields with
+  # a literal `\t`, which must become a tab in the header.
+  - name: escaped_tabs
+    inputs:
+      bam:
+        - bams/test.bam
+      additional_header:
+        - '@RG\tID:new\tSM:sample'
 unpack_tarball:
   - name: works
     inputs:
@@ -115,3 +123,28 @@ concatenate_fastqs:
         - [fastqs/test_R1.fq.gz]
       outfile_name:
         - concatenated.fastq.gz
+
+split_string:
+  # The delimiter is literal (not a regex), and quotes in the input are fine.
+  - name: literal_delimiter
+    inputs:
+      string:
+        - "it's.a|b.c"
+      delimiter:
+        - "."
+    assertions:
+      outputs:
+        split_strings:
+          - Length: 3
+          - First:
+              StrEquals: "it's"
+          - Last:
+              StrEquals: c
+  - name: empty_delimiter
+    inputs:
+      string:
+        - abc
+      delimiter:
+        - ""
+    assertions:
+      should_fail: true

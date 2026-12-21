@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
+## 2026 December
+
+### Fixed
+
+- `dnaseq-standard-fastq` keeps the whole FASTQ name when subsampling, so read group IDs after the read number (e.g. `S_R1_RG1.fastq.gz`) are no longer dropped from the file names
+
 ## Changed
 
 - Updated all WDL to v1.3 [#338](https://github.com/stjudecloud/workflows/pull/338)

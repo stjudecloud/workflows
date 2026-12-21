@@ -25,3 +25,10 @@ memory_limit_behavior = "try_with_max"
 index_page = "assets/DOCS.md"
 homepage_url = "https://stjude.cloud"
 github_url = "https://github.com/stjudecloud/workflows"
+
+[test]
+# Custom assertion scripts live in `test/bin/`. After adding or changing one,
+# run `sprocket test bless-executables` and commit the updated
+# `test/bin/blessed_executables.json`. Without this setting, tests that use
+# custom assertions pass with only a warning.
+enable_custom_assertions = true

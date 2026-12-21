@@ -91,6 +91,9 @@ workflow dnaseq_standard_fastq_experimental {
                 read_one_fastq = reads.left,
                 read_two_fastq = reads.right,
                 record_count = reads_per_pair,
+                # Keep the whole FASTQ name, so read group IDs that follow the
+                # read number (e.g. `S_R1_RG1.fastq.gz`) stay in the output names
+                prefix = sub(basename(reads.left), "\\.(fastq|fq)(\\.gz)?$", ""),
             }
         }
     }

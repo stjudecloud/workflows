@@ -27,8 +27,14 @@ workflow mutect2 {
         germline_resource_vcf_index: "Index file for the germline resource VCF"
         panel_of_normals_vcf: "Optional VCF file with panel of normals for Mutect2, recommended to be generated from a large set of normal samples processed with Mutect2"
         panel_of_normals_vcf_index: "Index file for the panel of normals VCF"
-        normal_sample_name: "Name of the normal sample"
-        tumor_sample_name: "Name of the tumor sample"
+        normal_sample_name: {
+            description: "Name of the normal sample. Must match the `SM` tag in the normal BAM's read groups.",
+            help: "If not provided, it is read from the normal BAM.",
+        }
+        tumor_sample_name: {
+            description: "Name of the tumor sample. Must match the `SM` tag in the tumor BAM's read groups.",
+            help: "If not provided, Mutect2 treats every sample that isn't the normal sample as tumor.",
+        }
         output_prefix: "Prefix for output files. The extensions '.vcf.gz' and '.vcf.gz.tbi' will be added."
     }
 
@@ -48,8 +54,8 @@ workflow mutect2 {
         File? germline_resource_vcf_index
         File? panel_of_normals_vcf
         File? panel_of_normals_vcf_index
-        String normal_sample_name = basename(normal_bam, ".bam")
-        String tumor_sample_name = basename(tumor_bam, ".bam")
+        String? normal_sample_name
+        String? tumor_sample_name
         String output_prefix = basename(tumor_bam, ".bam") + "_v_" + basename(normal_bam, ".bam"
         )
     }

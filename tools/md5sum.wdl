@@ -5,7 +5,7 @@ task compute_checksum {
     meta {
         description: "Generates an MD5 checksum for the input file"
         outputs: {
-            md5sum: "STDOUT of the `md5sum` command that has been redirected to a file",
+            md5sum: "MD5 checksum in `md5sum` format, naming the input by its file name only",
         }
     }
 
@@ -27,7 +27,10 @@ task compute_checksum {
     command <<<
         set -euo pipefail
 
-        md5sum "~{file}" > "~{outfile_name}"
+        # Record only the file name, not the path inside the container, so
+        # `md5sum -c` works wherever the file ends up.
+        checksum=$(md5sum < "~{file}" | cut -d " " -f 1)
+        printf '%s  %s\n' "$checksum" "~{basename(file)}" > "~{outfile_name}"
     >>>
 
     output {

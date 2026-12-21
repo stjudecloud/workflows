@@ -153,11 +153,15 @@ task sort {
     command <<<
         set -euo pipefail
 
+        # Keep temporary files on the task's disk, not the container's /tmp
+        mkdir tmp
         sambamba sort \
             --nthreads ~{ncpu} \
+            --tmpdir "$(pwd)/tmp" \
             -o "~{outfile_name}" \
             ~{if queryname_sort then "-n" else ""} \
             "~{bam}"
+        rm -r tmp
     >>>
 
     output {
@@ -208,12 +212,18 @@ task markdup {
     command <<<
         set -euo pipefail
 
+        # Keep temporary files on the task's disk, not the container's /tmp.
+        # sambamba logs to STDERR, so that is what the log file captures.
+        mkdir tmp
         sambamba markdup \
             --nthreads ~{ncpu} \
+            --tmpdir "$(pwd)/tmp" \
             ~{if remove_duplicates then "--remove-duplicates" else ""} \
             "~{bam}" \
             "~{prefix}.markdup.bam" \
-            > "~{prefix}.markdup_log.txt"
+            2>&1 \
+            | tee "~{prefix}.markdup_log.txt"
+        rm -r tmp
     >>>
 
     output {

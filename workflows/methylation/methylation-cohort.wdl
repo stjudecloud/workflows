@@ -39,7 +39,7 @@ workflow methylation_cohort {
     Int pval_length = length(p_values)
 
     if (beta_length > max_length) {
-        scatter (merge_num in range((beta_length / max_length) + 1)) {
+        scatter (merge_num in range((beta_length + max_length - 1) / max_length)) {
             # Get the sublist of beta files
             scatter (beta_num in range(max_length)) {
                 Int num = if merge_num > 0
@@ -64,7 +64,7 @@ workflow methylation_cohort {
 
         if (pval_length > 0 && !skip_pvalue_check) {
             # If p-values are provided, merge those as well
-            scatter (merge_num in range((pval_length / max_length) + 1)) {
+            scatter (merge_num in range((pval_length + max_length - 1) / max_length)) {
                 # Get the sublist of p-value files
                 scatter (pval_num in range(max_length)) {
                     Int num_p = if merge_num > 0

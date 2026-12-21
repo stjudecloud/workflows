@@ -165,17 +165,27 @@ task bwa_aln_pe {
         ln -s "~{read_one_fastq_gz}" "$CWD_R1"
         ln -s "~{read_two_fastq_gz}" "$CWD_R2"
 
+        # Align each read to a `.sai` file first and check both succeeded.
+        # Feeding `bwa sampe` through process substitution hid `bwa aln`
+        # failures, which could leave a truncated BAM.
+        bwa aln -t "$n_cores" bwa_db/"$PREFIX" "$CWD_R1" > read_one.sai &
+        read_one_pid=$!
+        bwa aln -t "$n_cores" bwa_db/"$PREFIX" "$CWD_R2" > read_two.sai &
+        read_two_pid=$!
+        wait "$read_one_pid"
+        wait "$read_two_pid"
+
         bwa sampe \
            -r "$read_group" \
             bwa_db/"$PREFIX" \
-            <(bwa aln -t "$n_cores" bwa_db/"$PREFIX" "$CWD_R1") \
-            <(bwa aln -t "$n_cores" bwa_db/"$PREFIX" "$CWD_R2") \
+            read_one.sai \
+            read_two.sai \
             "$CWD_R1" "$CWD_R2" \
             | samtools view --no-PG --threads "$samtools_cores" -hb - \
             > "~{output_bam}"
 
         rm -r bwa_db
-        rm "$CWD_R1" "$CWD_R2"
+        rm "$CWD_R1" "$CWD_R2" read_one.sai read_two.sai
     >>>
 
     output {
@@ -314,15 +324,25 @@ task build_bwa_db {
     }
 
     Float input_fasta_size = size(reference_fasta, "GB")
-    Int disk_size_gb = ceil(input_fasta_size * 2) + 10 + modify_disk_size_gb
+    # Size disk from the uncompressed genome (about 4x a gzipped FASTA):
+    # the BWA index is about 1.5x the genome size, and the tarball adds about as much again.
+    String fasta_name = basename(reference_fasta)
+    Boolean fasta_is_gzipped = basename(fasta_name, ".gz") != fasta_name
+    Float uncompressed_fasta_size = if fasta_is_gzipped
+        then input_fasta_size * 4
+        else input_fasta_size
+    Int disk_size_gb = ceil(uncompressed_fasta_size * 4) + 10 + modify_disk_size_gb
     String bwa_db_out_name = db_name + ".tar.gz"
 
     command <<<
         set -euo pipefail
 
         ref_fasta=~{basename(reference_fasta, ".gz")}
-        gunzip -c "~{reference_fasta}" > "$ref_fasta" \
-            || ln -sf "~{reference_fasta}" "$ref_fasta"
+        if [[ "~{reference_fasta}" == *.gz ]]; then
+            gunzip -c "~{reference_fasta}" > "$ref_fasta"
+        else
+            ln -sf "~{reference_fasta}" "$ref_fasta"
+        fi
 
         bwa index "$ref_fasta"
 

@@ -62,16 +62,22 @@ task index {
         fi
 
         transcripts_name="~{basename(transcripts_fasta, ".gz")}"
-        gunzip -c "~{transcripts_fasta}" > "$transcripts_name" || ln -sf "~{
-            transcripts_fasta
-        }" "$transcripts_name"
+        if [[ "~{transcripts_fasta}" == *.gz ]]; then
+            gunzip -c "~{transcripts_fasta}" > "$transcripts_name"
+        else
+            ln -sf "~{transcripts_fasta}" "$transcripts_name"
+        fi
         fasta="$transcripts_name"
 
         decoys_name="~{if defined(decoys_fasta)
             then basename(select_first([decoys_fasta]), ".gz")
             else ""}"
         if [ -n "$decoys_name" ]; then
-            gunzip -c "~{decoys_fasta}" > "$decoys_name" || ln -sf "~{decoys_fasta}" "$decoys_name"
+            if [[ "~{decoys_fasta}" == *.gz ]]; then
+                gunzip -c "~{decoys_fasta}" > "$decoys_name"
+            else
+                ln -sf "~{decoys_fasta}" "$decoys_name"
+            fi
             grep "^>" "$decoys_name" | cut -d " " -f1 | sed "s/^>//" > decoys.txt
             cat "$transcripts_name" "$decoys_name" > combined.fasta
             fasta=combined.fasta

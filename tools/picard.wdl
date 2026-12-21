@@ -112,7 +112,8 @@ task mark_duplicates {
             --REMOVE_SEQUENCING_DUPLICATES ~{remove_sequencing_duplicates} \
             --OPTICAL_DUPLICATE_PIXEL_DISTANCE ~{optical_distance}
 
-        if ~{create_bam}; then
+        # Picard only writes an index for coordinate-sorted output
+        if ~{create_bam} && [ -f "~{prefix}.bai" ]; then
             mv "~{prefix}.bai" "~{prefix}.bam.bai"
         fi
 
@@ -223,7 +224,8 @@ task validate_bam {
         if [ $rc -ne 0 ] && [ $rc -ne 1 ] && [ $rc -ne 2 ] && [ $rc -ne 3 ]; then
             >&2 echo "Unexpected exit code from Picard ValidateSamFile"
             exit $rc
-        elif [ "$rc" -gt 0 ] && ~{deny_warnings} || [ "$rc" -gt 1 ] && ~{deny_errors}
+        elif { [ "$rc" -gt 0 ] && ~{deny_warnings}; } \
+            || { [ "$rc" -gt 1 ] && ~{deny_errors}; }
         then
             >&2 echo "Problems detected by Picard ValidateSamFile"
             exit $rc
@@ -432,7 +434,7 @@ task clean_sam {
         external_help: "https://gatk.broadinstitute.org/hc/en-us/articles/360036885571-CleanSam-Picard-"
         outputs: {
             cleaned_bam: "A cleaned version of the input BAM",
-            cleaned_bam_index: "The `.bai` BAM index file associated with `cleaned_bam`",
+            cleaned_bam_index: "The `.bai` BAM index file associated with `cleaned_bam`. Only produced for coordinate-sorted input.",
             cleaned_bam_md5: "The md5sum of `cleaned_bam`",
         }
     }
@@ -477,12 +479,15 @@ task clean_sam {
             --VALIDATION_STRINGENCY "~{validation_stringency}" \
             -O "~{outfile_name}"
 
-        mv "~{prefix}.bai" "~{outfile_name}.bai"
+        # Picard only writes an index for coordinate-sorted output
+        if [ -f "~{prefix}.bai" ]; then
+            mv "~{prefix}.bai" "~{outfile_name}.bai"
+        fi
     >>>
 
     output {
         File cleaned_bam = outfile_name
-        File cleaned_bam_index = outfile_name + ".bai"
+        File? cleaned_bam_index = outfile_name + ".bai"
         File cleaned_bam_md5 = outfile_name + ".md5"
     }
 
@@ -849,29 +854,44 @@ task merge_vcfs {
     }
 
     Int disk_size_gb = ceil(size(vcfs, "GB") * 2) + 10 + modify_disk_size_gb
+    # Picard writes a tabix index for compressed output and a Tribble index otherwise
+    String output_index_extension = if sub(output_vcf_name, "\\.gz$", "") != output_vcf_name
+        then ".tbi"
+        else ".idx"
 
     command <<<
         set -euo pipefail
 
+        if [ ~{length(vcfs)} -ne ~{length(vcfs_indexes)} ]; then
+            >&2 echo "Got ~{length(vcfs)} VCFs but ~{length(vcfs_indexes)} indexes"
+            exit 1
+        fi
+
+        # Each VCF and its index go in their own folder, so inputs with the
+        # same file name don't clash. The index keeps its own extension (`.tbi`
+        # for `.vcf.gz`, `.idx` for plain `.vcf`).
+        i=0
+        inputs=()
         while read -r vcf <&3 && read -r index <&4; do
-            basename="$(basename "$vcf")"
-            ln -s "$vcf" "$basename"
-            ln -s "$index" "$basename".tbi
-            basenames+=( "$basename" )
+            mkdir -p "inputs/$i"
+            link="inputs/$i/$(basename "$vcf")"
+            ln -s "$vcf" "$link"
+            ln -s "$index" "$link.${index##*.}"
+            inputs+=( --INPUT "$link" )
+            i=$(( i + 1 ))
         done 3< "~{write_lines(vcfs)}" 4< "~{write_lines(vcfs_indexes)}"
 
-        # shellcheck disable=SC2046
         picard -Xms2000m \
             MergeVcfs \
-            $(for bn in "${basenames[@]}"; do echo "--INPUT $bn"; done) \
+            "${inputs[@]}" \
             --OUTPUT "~{output_vcf_name}"
 
-        find . -maxdepth 1 -type l -delete
+        rm -r inputs
     >>>
 
     output {
         File merged_vcf = output_vcf_name
-        File merged_vcf_index = "~{output_vcf_name}.tbi"
+        File merged_vcf_index = output_vcf_name + output_index_extension
     }
 
     requirements {

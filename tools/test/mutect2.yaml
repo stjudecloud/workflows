@@ -54,6 +54,35 @@ mutect2:
       normal_sample_name:
         - test
 
+  # Tumor and normal BAMs share a file name (they used to overwrite each
+  # other's links), and no sample names are given, so the normal sample name
+  # is read from the BAM. These fixtures yield no somatic calls, so check that
+  # both samples (SM `test` for the normal, `tumor` for the tumor) made it into
+  # the VCF.
+  - name: same_file_names_inferred_samples
+    tags: [slow]
+    inputs:
+      $reference:
+        reference_fasta:
+          - reference/GRCh38.chrY_chrM.fa
+        reference_fasta_index:
+          - reference/GRCh38.chrY_chrM.fa.fai
+        reference_fasta_dict:
+          - reference/GRCh38.chrY_chrM.dict
+      $normal:
+        normal_bam:
+          - bams/same_name/normal/sample.bam
+        normal_bam_index:
+          - bams/same_name/normal/sample.bam.bai
+      $tumor:
+        tumor_bam:
+          - bams/same_name/tumor/sample.bam
+        tumor_bam_index:
+          - bams/same_name/tumor/sample.bam.bai
+    assertions:
+      custom:
+        file_contains.sh: [ "$OUTPUTS", "somatic_vcf", "^#CHROM.*FORMAT[[:space:]]+test[[:space:]]+tumor$" ]
+
 get_pileup_summaries:
   - name: works
     inputs:

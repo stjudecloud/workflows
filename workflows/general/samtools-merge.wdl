@@ -29,24 +29,24 @@ workflow samtools_merge {
     }
 
     Int bam_length = length(bams)
+    # Round up so an exact multiple of `max_length` doesn't produce an empty batch
+    Int batch_count = (bam_length + max_length - 1) / max_length
 
     if (bam_length > max_length) {
-        # Find the number of merges required
-        scatter (merge_num in range((bam_length / max_length) + 1)) {
+        scatter (merge_num in range(batch_count)) {
             # Get the sublist of bams
             scatter (bam_num in range(max_length)) {
-                Int num = if merge_num > 0
-                    then bam_num + (merge_num * max_length)
-                    else bam_num
+                Int num = bam_num + (merge_num * max_length)
                 if (num < bam_length) {
                     File bam_list = bams[num]
                 }
             }
-        }
-        scatter (list in bam_list) {
+
+            # Each batch needs its own output name, or `final_merge` gets
+            # inputs with clashing file names.
             call samtools.merge as inner_merge {
-                bams = select_all(list),
-                prefix,
+                bams = select_all(bam_list),
+                prefix = "~{prefix}.part~{merge_num}",
                 attach_rg = false,
                 combine_pg = false,
                 use_all_cores,
@@ -62,7 +62,7 @@ workflow samtools_merge {
         }
     }
 
-    if (bam_length < max_length) {
+    if (bam_length <= max_length) {
         call samtools.merge as basic_merge {
             bams,
             prefix,

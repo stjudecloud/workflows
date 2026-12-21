@@ -56,7 +56,7 @@ workflow methylation {
     Int max_length = 100
 
     if (probelist_length > max_length) {
-        scatter (merge_num in range((probelist_length / max_length) + 1)) {
+        scatter (merge_num in range((probelist_length + max_length - 1) / max_length)) {
             # Get the sublist of probe files
             scatter (probe_num in range(max_length)) {
                 Int num = if merge_num > 0
@@ -91,7 +91,8 @@ workflow methylation {
     Int non_genomic_probelist_length = length(non_genomic_probe_list)
 
     if (non_genomic_probelist_length > max_length) {
-        scatter (merge_num in range((non_genomic_probelist_length / max_length) + 1)) {
+        scatter (merge_num in range((non_genomic_probelist_length + max_length - 1) / max_length
+        )) {
             # Get the sublist of probe files
             scatter (probe_num in range(max_length)) {
                 Int num_ng = if merge_num > 0

@@ -46,11 +46,10 @@ task download {
 }
 
 task split_string {
-    # Currently (v1.1) no way to do this using the WDL standard library.
-    # Revisit task in future version updates, can hopefully be replaced.
     meta {
         description: "Split a string into an array of strings based on a delimiter"
-        warning: "This implementation will result in a runtime error if the provided string has any embedded single quotes (`'`)!"
+        warning: "**[DEPRECATED]** Use the WDL standard library function `split(input, delimiter)` (WDL 1.3+) instead, which runs without a container. Note that `split()` treats the delimiter as a regular expression, so escape metacharacters (for example, `split(s, \"\\\\.\")` to split on a literal `.`)."
+        deprecated: true
         outputs: {
             split_strings: "Split string as an array",
         }
@@ -59,19 +58,30 @@ task split_string {
     parameter_meta {
         string: "String to split on occurrences of `delimiter`"
         delimiter: {
-            description: "Delimiter on which to split `input_string`",
+            description: "Delimiter on which to split `string`. Matched literally, not as a regular expression.",
         }
     }
 
     input {
-        String string
-        String delimiter
+        # SECURITY: untrusted input, see "Untrusted string inputs" in best-practices.md
+        env String string
+        # SECURITY: untrusted input, see "Untrusted string inputs" in best-practices.md
+        env String delimiter
     }
 
     command <<<
         set -euo pipefail
 
-        echo '~{sub(string, delimiter, "\n")}' > split_strings.txt
+        # Quote the delimiter in patterns so it matches literally.
+        if [ -z "$delimiter" ]; then
+            >&2 echo "delimiter must not be empty"
+            exit 1
+        fi
+        while [[ "$string" == *"$delimiter"* ]]; do
+            echo "${string%%"$delimiter"*}"
+            string="${string#*"$delimiter"}"
+        done > split_strings.txt
+        echo "$string" >> split_strings.txt
     >>>
 
     output {
@@ -201,7 +211,10 @@ task add_to_bam_header {
         set -euo pipefail
 
         samtools view -H "~{bam}" > header.sam
-        printf '%s\n' "$additional_header" >> header.sam
+        # `%b` expands `\t` escapes, the form `read_group_to_string` uses for
+        # SAM records. Real tabs pass through unchanged. It only interprets
+        # backslash escapes; nothing in the value is run as shell code.
+        printf '%b\n' "$additional_header" >> header.sam
         samtools reheader -P header.sam "~{bam}" > "~{outfile_name}"
     >>>
 

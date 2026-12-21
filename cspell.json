@@ -41,6 +41,8 @@
         "jsons",
         "bgzip",
         "bgzipped",
+        "BGZF",
+        "CHROM",
         // tools & programs
         "samtools",
         "fastp",
@@ -82,6 +84,8 @@
         "Basecaller",
         "ssrs",
         "SMRTbell",
+        "tabix",
+        "Tribble",
         // tool subcommands & flags
         "flagstat",
         "markdup",
@@ -221,6 +225,8 @@
         "unpatterned",
         "MASSEQ",
         "mers",
+        "ILLUMINAX", // intentionally invalid PL value in data_structures/CHANGELOG.md
+        "genotyped",
         // STAR / Picard / GATK option fragments
         "Ftag",
         "Ffile",
@@ -296,6 +302,9 @@
         "Tarballed",
         "xlabel",
         "ylabel",
+        "metacharacters",
+        "endswith",
+        "subshell",
         // Python / R ecosystem
         "numpy",
         "matplotlib",
@@ -312,6 +321,8 @@
         "pyproject",
         // HPC / infra
         "pipefail",
+        "mapfile",
+        "SIGPIPE",
         "bjobs",
         "bjobid",
         "bkill",

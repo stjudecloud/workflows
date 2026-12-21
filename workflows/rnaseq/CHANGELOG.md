@@ -9,6 +9,8 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 ### Fixed
 
 - prevent clobbering of VCF names in `rnaseq_variant_calling` [#349](https://github.com/stjudecloud/workflows/pull/349)
+- `rnaseq-core` and `rnaseq-standard-fastq` now support single-end input (no `read_two_fastqs_gz`), which failed at `zip` and, with trimming, picked the wrong fastp output
+- `rnaseq-standard-fastq` keeps the whole FASTQ name when subsampling, so read group IDs after the read number are no longer dropped from the file names
 
 ## 2026 November
 

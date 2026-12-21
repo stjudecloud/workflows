@@ -44,8 +44,6 @@ task rnaseq {
     }
 
     String out_tar_gz = prefix + ".tar.gz"
-    String name_sorted_arg = if name_sorted then "-s" else ""
-    String paired_end_arg = if paired_end then "-pe" else ""
 
     Int java_heap_size = ceil(memory_gb * 0.9)
     Float bam_size = size(bam, "GB")
@@ -62,16 +60,26 @@ task rnaseq {
 
         orig=~{gtf}
         gtf_name=$(basename "${orig%.gz}")
-        gunzip -c "~{gtf}" > "$gtf_name" || ln -sf "~{gtf}" "$gtf_name"
+        if [[ "~{gtf}" == *.gz ]]; then
+            gunzip -c "~{gtf}" > "$gtf_name"
+        else
+            ln -sf "~{gtf}" "$gtf_name"
+        fi
+
+        extra_args=()
+        if ~{name_sorted}; then
+            extra_args+=(-s)
+        fi
+        if ~{paired_end}; then
+            extra_args+=(-pe)
+        fi
 
         # '-oc qualimap_counts.txt' puts the file in '-outdir'
-        # shellcheck disable=SC2086
         qualimap rnaseq -bam "~{bam}" \
             -oc qualimap_counts.txt \
             -gtf "$gtf_name" \
             -outdir "~{prefix}" \
-            "~{name_sorted_arg}" \
-            "~{paired_end_arg}" \
+            "${extra_args[@]}" \
             --java-mem-size=~{java_heap_size}G
         rm "$gtf_name"
 

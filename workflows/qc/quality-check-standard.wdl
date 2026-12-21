@@ -386,9 +386,6 @@ workflow quality_check_standard {
             prefix = post_subsample_prefix + ".MarkDuplicates",
             optical_distance,
         }
-        if (optical_distance > 0) {
-            File markdups_metrics = markdups.mark_duplicates_metrics
-        }
         call markdups_post_wf.markdups_post {
             markdups_bam = select_first([markdups.duplicate_marked_bam, "undefined"]),
             markdups_bam_index = select_first([

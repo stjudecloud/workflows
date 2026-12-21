@@ -40,6 +40,26 @@ Beta values from `minfi` filtered to the top 10K most differentially methylated 
 
 A single called fusion from `arriba`.
 
+## reference/separate_index/
+
+Copies of `reference/GRCh38.chr1_chr19.fa.fai` and `reference/GRCh38.chr1_chr19.dict`, kept in their own directory so tests can check that tasks don't assume a FASTA's index and dictionary sit next to it.
+
+## bams/same_name/
+
+`tumor/sample.bam` and `normal/sample.bam` (with indexes) share a file name, which tests that somatic callers don't overwrite one input with the other when linking them into the working directory. `tumor/sample.bam` is a copy of `bams/test.bwa_aln_pe.with_variants.chrY_chrM.bam` (SM `tumor`), and `normal/sample.bam` is a copy of `bams/test.bwa_aln_pe.chrY_chrM.bam` (SM `test`).
+
+## bams/test.queryname_sorted.bam
+
+`bams/test.bam` sorted by Picard so Picard tasks accept the queryname order: `picard SortSam -I test.bam -O test.queryname_sorted.bam -SO queryname --VALIDATION_STRINGENCY SILENT`. `samtools sort -n` output can't be used here because Picard rejects its natural ordering.
+
+## vcfs/same_name/
+
+`a/test.vcf.gz` and `b/test.vcf.gz` (with `.tbi` indexes) share a file name, which tests that VCF merging tasks keep both inputs. They are copies of `vcfs/test1.vcf.gz` and `vcfs/test2.vcf.gz`.
+
+## vcfs/test1.vcf
+
+An uncompressed copy of `vcfs/test1.vcf.gz`. Its Tribble index `test1.vcf.idx` was made with `gatk IndexFeatureFile -I test1.vcf`. These test that tasks keep a `.idx` index's real extension instead of renaming it to `.tbi`.
+
 ## test_rnaseq_variant.recal.txt
 
 GATK recalibration report for `test_rnaseq_variant.bam`

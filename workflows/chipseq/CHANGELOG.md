@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
+## 2026 December
+
+### Fixed
+
+- `chipseq-standard` pairs each FASTQ with its read group by ID instead of by position, which could stamp the wrong read group on reads
+
 ## Changed
 
 - Updated all WDL to v1.3 [#338](https://github.com/stjudecloud/workflows/pull/338)

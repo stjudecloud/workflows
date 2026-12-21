@@ -45,8 +45,11 @@ task manta_germline {
         set -euo pipefail
 
         ref_fasta=~{basename(reference_fasta, ".gz")}
-        gunzip -c "~{reference_fasta}" > "$ref_fasta" \
-            || ln -sf "~{reference_fasta}" "$ref_fasta"
+        if [[ "~{reference_fasta}" == *.gz ]]; then
+            gunzip -c "~{reference_fasta}" > "$ref_fasta"
+        else
+            ln -sf "~{reference_fasta}" "$ref_fasta"
+        fi
         ln -sf "~{reference_fasta_index}" "$ref_fasta.fai"
 
         ln -s "~{bam}" "~{filename}"
@@ -138,18 +141,24 @@ task manta_somatic {
     Int disk_size_gb = ceil(size(reference_fasta, "GB") * 2) + ceil(size(tumor_bam, "GB"))
         + ceil(size(normal_bam, "GB")) + 20 + modify_disk_size_gb
 
-    String tumor = basename(tumor_bam)
-    String normal = basename(normal_bam)
+    # Tumor and normal are linked into separate folders so BAMs with the same
+    # file name can't overwrite each other.
+    String tumor = "tumor/" + basename(tumor_bam)
+    String normal = "normal/" + basename(normal_bam)
     String calling_regions_name = basename(select_first([calling_regions_bed, "unused"]))
 
     command <<<
         set -euo pipefail
 
         ref_fasta=~{basename(reference_fasta, ".gz")}
-        gunzip -c "~{reference_fasta}" > "$ref_fasta" \
-            || ln -sf "~{reference_fasta}" "$ref_fasta"
+        if [[ "~{reference_fasta}" == *.gz ]]; then
+            gunzip -c "~{reference_fasta}" > "$ref_fasta"
+        else
+            ln -sf "~{reference_fasta}" "$ref_fasta"
+        fi
         ln -sf "~{reference_fasta_index}" "$ref_fasta.fai"
 
+        mkdir tumor normal
         ln -sf "~{tumor_bam}" "~{tumor}"
         ln -sf "~{tumor_bam_index}" "~{tumor}.bai"
         ln -sf "~{normal_bam}" "~{normal}"
@@ -173,9 +182,9 @@ task manta_somatic {
 
         "~{output_dir}/runWorkflow.py" -j "~{threads}"
 
-        rm -rf "$ref_fasta" "$ref_fasta.fai" "~{tumor}" "~{tumor}.bai" "~{normal}" "~{
-            normal
-        }.bai" "~{calling_regions_name}" "~{calling_regions_name}.tbi"
+        rm -rf "$ref_fasta" "$ref_fasta.fai" tumor normal "~{calling_regions_name}" "~{
+            calling_regions_name
+        }.tbi"
     >>>
 
     output {

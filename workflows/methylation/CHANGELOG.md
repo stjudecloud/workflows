@@ -4,6 +4,12 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
+## 2026 December
+
+### Fixed
+
+- `methylation-cohort` and `methylation-standard`: a sample count that is an exact multiple of the batch size no longer creates an empty batch
+
 ## Changed
 
 - Updated all WDL to v1.3 [#338](https://github.com/stjudecloud/workflows/pull/338)
