@@ -14,7 +14,7 @@ jobs:
         steps:
         - uses: actions/checkout@v7
         - name: Python ruff format
-          uses: astral-sh/ruff-action@v3
+          uses: astral-sh/ruff-action@v4.1.0
           with:
             args: "format --check --diff"
             src: "scripts/"
@@ -23,6 +23,6 @@ jobs:
         steps:
         - uses: actions/checkout@v7
         - name: Python ruff check
-          uses: astral-sh/ruff-action@v3
+          uses: astral-sh/ruff-action@v4.1.0
           with:
             src: "scripts/"
