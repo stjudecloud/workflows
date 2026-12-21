@@ -18,7 +18,10 @@ jobs:
     outputs:
       version: ${{ steps.binary.outputs.version }}
     steps:
-      - uses: dtolnay/rust-toolchain@stable
+      # GitHub's runners include rustup. Updating stable keeps up with
+      # Sprocket's minimum Rust version, the same way Sprocket's own CI does.
+      - name: Update Rust toolchain
+        run: rustup update stable && rustup default stable
       - uses: stjude-rust-labs/setup-sprocket@v1
         with:
           branch: main
