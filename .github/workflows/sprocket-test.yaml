@@ -1,7 +1,18 @@
 name: Sprocket Test
 
+# Each WDL file is tested with the latest Sprocket release. If that fails, it
+# is retried with Sprocket `main` (the `sprocket-main` artifact from
+# `sprocket-build-main.yaml`, which the caller must run first), and the job
+# passes if either does. This keeps CI green across a Sprocket bug that is
+# fixed on `main` but not yet released, or a new rule that is not yet released.
+
 on:
   workflow_call:
+    inputs:
+      main-only:
+        description: "Test only with Sprocket `main`, not the latest release"
+        type: boolean
+        default: false
 
 jobs:
   list-files:
@@ -19,16 +30,53 @@ jobs:
       matrix:
         file: ${{ fromJson(needs.list-files.outputs.files) }}
       fail-fast: false
+    env:
+      WDL_FILE: ${{ matrix.file }}
+      TEST_ARGS: --clean-all --exclude-tag slow --exclude-tag high_mem --exclude-tag gpu
     steps:
     - uses: actions/checkout@v7
       with:
         lfs: true
     - uses: stjude-rust-labs/setup-sprocket@v1
+      if: ${{ !inputs.main-only }}
       with:
         github-token: ${{ github.token }}
     - name: Update containers
       run: |
         ./developer_scripts/update_container_tags.sh ${GITHUB_REF##*/}
-    - name: Run sprocket test
+    - name: Run sprocket test (latest release)
+      id: release
+      if: ${{ !inputs.main-only }}
+      continue-on-error: true
       run: |
-        sprocket test --clean-all --exclude-tag slow --exclude-tag high_mem --exclude-tag gpu ${{ matrix.file }}
+        read -ra args <<< "$TEST_ARGS"
+        sprocket test "${args[@]}" "$WDL_FILE"
+    - name: Download Sprocket main
+      if: ${{ inputs.main-only || steps.release.outcome == 'failure' }}
+      uses: actions/download-artifact@v8
+      with:
+        name: sprocket-main
+        path: ${{ runner.temp }}/sprocket-main
+    - name: Run sprocket test (Sprocket main)
+      if: ${{ inputs.main-only || steps.release.outcome == 'failure' }}
+      env:
+        RELEASE_OUTCOME: ${{ steps.release.outcome }}
+      run: |
+        sprocket="$RUNNER_TEMP/sprocket-main/sprocket"
+        chmod +x "$sprocket"
+        version=$("$sprocket" --version)
+        echo "Using $version"
+        read -ra args <<< "$TEST_ARGS"
+        "$sprocket" test "${args[@]}" "$WDL_FILE"
+        if [ "$RELEASE_OUTCOME" = "failure" ]; then
+          # Annotation paths are relative to the repository root, without `./`.
+          # With `file=`, the warning also shows next to the file in a PR's
+          # "Files changed" view when the file is part of the diff.
+          file="${WDL_FILE#./}"
+          # Annotations are plain text; the job summary is markdown.
+          echo "::warning file=$file,title=Passed only with Sprocket main::$file fails with the latest Sprocket release but passes with $version."
+          {
+            echo "### :warning: Passed only with Sprocket main"
+            echo "\`$file\` fails with the latest Sprocket release but passes with \`$version\`. See the \`Run sprocket test (latest release)\` step for the release failure."
+          } >> "$GITHUB_STEP_SUMMARY"
+        fi

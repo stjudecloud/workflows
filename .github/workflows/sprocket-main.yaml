@@ -1,0 +1,43 @@
+name: Sprocket main (nightly)
+
+# Runs lint and the test suite with Sprocket `main` only. Push CI passes when
+# either the latest release or `main` passes, so a regression that only
+# affects `main` would not fail it; this run catches those before the next
+# Sprocket release. It also works as a canary for Sprocket itself.
+
+on:
+  schedule:
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-sprocket-main:
+    uses: ./.github/workflows/sprocket-build-main.yaml
+  lint:
+    needs: build-sprocket-main
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+    - uses: actions/download-artifact@v8
+      with:
+        name: sprocket-main
+        path: ${{ runner.temp }}/sprocket-main
+    - name: Lint and format check with Sprocket main
+      run: |
+        sprocket="$RUNNER_TEMP/sprocket-main/sprocket"
+        chmod +x "$sprocket"
+        "$sprocket" --version
+        # Same exclusion as `sprocket-lint.yaml`.
+        echo methylation >> .sprocketignore
+        status=0
+        "$sprocket" -v check --lint || status=1
+        "$sprocket" -v format check || status=1
+        exit $status
+  test:
+    needs: build-sprocket-main
+    uses: ./.github/workflows/sprocket-test.yaml
+    with:
+      main-only: true

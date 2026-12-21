@@ -7,6 +7,11 @@ jobs:
     call-build:
         uses: ./.github/workflows/docker-build.yaml
         secrets: inherit
+    call-build-sprocket-main:
+        uses: ./.github/workflows/sprocket-build-main.yaml
     call-test:
         uses: ./.github/workflows/sprocket-test.yaml
-        needs: call-build
+        needs: [call-build, call-build-sprocket-main]
+        # Still test when the Sprocket `main` build fails: tests only need it
+        # as a fallback when the latest release fails.
+        if: ${{ !cancelled() && needs.call-build.result == 'success' }}
