@@ -6,6 +6,12 @@ name: Workflows Sprocket Lint
 
 on: [push]
 
+# Cancel a run superseded by a newer push to the same branch or PR. Runs on
+# `main` always finish, so every commit there gets a full result.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   build-sprocket-main:
     uses: ./.github/workflows/sprocket-build-main.yaml
@@ -15,7 +21,7 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
+    - uses: actions/checkout@v7
     - name: Run 'sprocket lint' (latest release)
       id: lint
       continue-on-error: true
@@ -50,12 +56,16 @@ jobs:
         grep -qx methylation .sprocketignore 2>/dev/null || echo methylation >> .sprocketignore
         # Shows as an annotation on the run (plain text) and in the job summary
         # at the top of the run page (markdown).
+        # Also records the check for `sprocket-main-report.yaml`, which posts
+        # the PR comment and the neutral status check.
+        mkdir -p "$RUNNER_TEMP/fallback"
         warn() {
           echo "::warning title=Passed only with Sprocket main::'$1' fails with the latest Sprocket release but passes with $version."
           {
             echo "### :warning: Passed only with Sprocket main"
             echo "\`$1\` fails with the latest Sprocket release but passes with \`$version\`."
           } >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\t%s\n' "$1" "$version" >> "$RUNNER_TEMP/fallback/lint.tsv"
         }
         if [ "$LINT_OUTCOME" = "failure" ]; then
           "$sprocket" -v check --lint
@@ -65,3 +75,23 @@ jobs:
           "$sprocket" -v format check
           warn "sprocket format check"
         fi
+    - name: Record Sprocket main fallback
+      if: ${{ steps.lint.outcome == 'failure' || steps.format.outcome == 'failure' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: sprocket-main-fallback-lint
+        path: ${{ runner.temp }}/fallback/lint.tsv
+        retention-days: 1
+  report-sprocket-main-fallback:
+    uses: ./.github/workflows/sprocket-main-report.yaml
+    needs: sprocket_lint
+    if: ${{ !cancelled() && needs.sprocket_lint.result != 'skipped' }}
+    permissions:
+      actions: read
+      checks: write
+      contents: read
+      pull-requests: write
+    with:
+      source: lint
+      name: Lint and format
+      item-label: Check

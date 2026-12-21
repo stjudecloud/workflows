@@ -44,23 +44,30 @@ jobs:
     - name: Update containers
       run: |
         ./developer_scripts/update_container_tags.sh ${GITHUB_REF##*/}
+    # The result is recorded in an output rather than failing the step with
+    # `continue-on-error`, which would add a "Process completed with exit code
+    # 1" failure annotation to a job that passes.
     - name: Run sprocket test (latest release)
       id: release
       if: ${{ !inputs.main-only }}
-      continue-on-error: true
       run: |
         read -ra args <<< "$TEST_ARGS"
-        sprocket test "${args[@]}" "$WDL_FILE"
+        if sprocket test "${args[@]}" "$WDL_FILE"; then
+          echo "passed=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "passed=false" >> "$GITHUB_OUTPUT"
+          echo "Failed with the latest Sprocket release; retrying with Sprocket main."
+        fi
     - name: Download Sprocket main
-      if: ${{ inputs.main-only || steps.release.outcome == 'failure' }}
+      if: ${{ inputs.main-only || steps.release.outputs.passed == 'false' }}
       uses: actions/download-artifact@v8
       with:
         name: sprocket-main
         path: ${{ runner.temp }}/sprocket-main
     - name: Run sprocket test (Sprocket main)
-      if: ${{ inputs.main-only || steps.release.outcome == 'failure' }}
+      if: ${{ inputs.main-only || steps.release.outputs.passed == 'false' }}
       env:
-        RELEASE_OUTCOME: ${{ steps.release.outcome }}
+        RELEASE_PASSED: ${{ steps.release.outputs.passed }}
       run: |
         sprocket="$RUNNER_TEMP/sprocket-main/sprocket"
         chmod +x "$sprocket"
@@ -68,10 +75,10 @@ jobs:
         echo "Using $version"
         read -ra args <<< "$TEST_ARGS"
         "$sprocket" test "${args[@]}" "$WDL_FILE"
-        if [ "$RELEASE_OUTCOME" = "failure" ]; then
+        if [ "$RELEASE_PASSED" = "false" ]; then
           # Annotation paths are relative to the repository root, without `./`.
-          # With `file=`, the warning also shows next to the file in a PR's
-          # "Files changed" view when the file is part of the diff.
+          # The annotation has no line number, so it is listed in the Checks
+          # tab with the file's path but is not shown in "Files changed".
           file="${WDL_FILE#./}"
           # Annotations are plain text; the job summary is markdown.
           echo "::warning file=$file,title=Passed only with Sprocket main::$file fails with the latest Sprocket release but passes with $version."
@@ -79,4 +86,15 @@ jobs:
             echo "### :warning: Passed only with Sprocket main"
             echo "\`$file\` fails with the latest Sprocket release but passes with \`$version\`. See the \`Run sprocket test (latest release)\` step for the release failure."
           } >> "$GITHUB_STEP_SUMMARY"
+          # Picked up by `sprocket-main-report.yaml` for the PR comment and the
+          # neutral status check.
+          mkdir -p "$RUNNER_TEMP/fallback"
+          printf '%s\t%s\n' "$file" "$version" > "$RUNNER_TEMP/fallback/tests-${{ strategy.job-index }}.tsv"
         fi
+    - name: Record Sprocket main fallback
+      if: ${{ steps.release.outputs.passed == 'false' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: sprocket-main-fallback-tests-${{ strategy.job-index }}
+        path: ${{ runner.temp }}/fallback/tests-${{ strategy.job-index }}.tsv
+        retention-days: 1

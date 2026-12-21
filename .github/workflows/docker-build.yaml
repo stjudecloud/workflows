@@ -13,7 +13,7 @@ jobs:
       images: ${{ steps.set-matrix.outputs.images }}
     steps:
       - name: checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: set matrix
@@ -29,7 +29,7 @@ jobs:
       fail-fast: false
       
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Set Env
         run: |
           echo "TOOL=$(jq -r .name ${{ matrix.image }}/package.json)" >> $GITHUB_ENV

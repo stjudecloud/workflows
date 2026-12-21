@@ -13,6 +13,11 @@ on:
 permissions:
   contents: read
 
+# Keep a manual run from overlapping the scheduled one.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
 jobs:
   build-sprocket-main:
     uses: ./.github/workflows/sprocket-build-main.yaml
