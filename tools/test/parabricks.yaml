@@ -47,6 +47,21 @@ fq2bam:
         - test
     assertions:
       exit_code: 1
+  - name: single_end_copy_comments
+    tags: [gpu]
+    inputs:
+      read_one_fastqs_gz:
+        - [fastqs/test_R1.with_tags.fq.gz]
+      read_groups:
+        - ["@RG\\tID:test\\tSM:test\\tPL:ILLUMINA\\tLB:test\\tPU:test"]
+      bwa_db_tar_gz:
+        - reference/GRCh38.chrY_chrM.bwa_db.tar.gz
+      reference_fasta_index:
+        - reference/GRCh38.chrY_chrM.fa.fai
+      prefix:
+        - test
+      copy_comments:
+        - true
 deepvariant:
   - name: works
     tags: [gpu]

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 ## Unreleased
 
+### Added
+
+* `haplotype_caller_dragen` workflow: single-sample germline calling with GATK HaplotypeCaller in DRAGEN-GATK mode, following the WARP germline pipeline's maximum-quality mode. `gatk4.calibrate_dragstr_model` runs on the BAM (with the reference's STR table from `gatk4.compose_str_table`). HaplotypeCaller then runs with `--dragen-mode`, the DRAGstr parameters and soft-clipped bases, scattered over `interval_list` (`scatter_count`, default 23). The parts are merged with `picard.merge_vcfs`, and `gatk4.variant_filtration` applies the DRAGEN hard filter (`DRAGENHardQUAL`: `QUAL < 10.4139`; SNP cluster filter off). No BQSR, joint genotyping or VQSR. dbSNP is optional.
+
 ### Changed
 
 * `mutect2` workflow follows the GATK somatic best practice more closely:

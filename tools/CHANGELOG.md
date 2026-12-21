@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 
 - `dragmap.wdl` with `build_hash_table` and `align` tasks (DRAGMAP 1.3.0; new `ghcr.io/stjudecloud/dragmap` image)
 - `compose_str_table` task in `gatk4.wdl`
+- `calibrate_dragstr_model` task in `gatk4.wdl` (GATK CalibrateDragstrModel), which estimates a BAM's DRAGstr parameters from the `compose_str_table` output, with an optional `interval_list` (e.g. exome targets)
+- `dragen_mode` and `dragstr_params` inputs on `gatk4.haplotype_caller` (`--dragen-mode`, `--dragstr-params-path`). In DRAGEN mode `stand_call_conf` is not passed, because DRAGEN mode sets its own calling threshold.
+- `reheader` task in `samtools.wdl`, which strips a prefix from @SQ names (e.g. `GRCh38#0#` from vg giraffe's PanSN path names) and optionally replaces the @SQ lines with a sequence dictionary's, without touching the alignments. With `all_dictionary_contigs`, the header lists every contig of the dictionary (required by Strelka2), provided the BAM's contigs are the dictionary's first contigs in order.
+- `ref_paths` and `ref_name` inputs on `vg.giraffe` (`--ref-paths`, `--ref-name`). Without them, SAM/BAM/CRAM output from a graph with several reference assemblies (e.g. HPRC graphs, with GRCh38 and CHM13) places each read on whichever reference path it lands on.
 - `happy.wdl` (`hap_py`, `som_py`) and `truvari.wdl` (`bench`) for benchmarking variant calls
 - `bcftools.wdl` with a `view` task (include/exclude expressions), used to drop `ALT=*` records before `truvari.bench` in `benchmark-variant-calls`
 - `parabricks.wdl` with `fq2bam` and `deepvariant` tasks (NVIDIA Parabricks 4.8.0; GPU BWA-MEM with sorting and duplicate marking, and GPU DeepVariant)
@@ -17,14 +21,22 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 - `merge_mutect_stats` (GATK MergeMutectStats) and `learn_read_orientation_model` (GATK LearnReadOrientationModel) tasks in `mutect2.wdl`, for scattered Mutect2 runs and read-orientation artifact filtering
 - `intervals` input on `mutect2.mutect2` (`-L`; e.g. one part of a scattered interval list) and `orientation_priors` input on `mutect2.filter_mutect` (`--ob-priors`)
 - `calling_regions_bed` and `calling_regions_index` inputs on `strelka.germline` and `strelka.somatic` (Strelka2 `--callRegions`, bgzipped and tabix-indexed BED). On GRCh38 with hs38d1 decoys, one batch of decoy contigs otherwise runs single-threaded for about a day.
+- Single-end input on `parabricks.fq2bam`: `read_two_fastqs_gz` is now optional (default empty); without it each `read_one_fastqs_gz` file is aligned with `--in-se-fq`
+- `copy_comments` input on `bwa.bwa_mem`, `bwamem2.align` and `parabricks.fq2bam` (BWA `-C`), to carry SAM tags written into FASTQ comments (e.g. Ultima's `tp` and `t0`) through realignment
+- `reference_fasta`, `reference_fasta_index` and `tags_to_keep` inputs on `samtools.bam_to_fastq`, for CRAM input and for copying read tags into FASTQ comments (`samtools fastq -T`)
 
 ### Changed
 
 - `mutect2.mutect2` now always writes F1R2 counts (`--f1r2-tar-gz`), exposed as the new `f1r2_tar_gz` output, so `learn_read_orientation_model` can use them.
 - `bwamem2.align` now passes `-K 10000000` by default (new `chunk_size` input). Without `-K`, BWA-MEM2 sizes each batch as 10,000,000 bases per thread and estimates insert sizes per batch, so alignments depended on `ncpu`. Alignments now match across thread counts, but differ slightly from earlier runs.
+- `bwa.bwa_mem` now passes `-K 10000000` by default (new `chunk_size` input), as `bwamem2.align` does, so its alignments no longer depend on `ncpu` and can be matched read by read with `parabricks.fq2bam`. Paired-end alignments differ slightly from earlier runs.
+- `gatk4.haplotype_caller`: `dbSNP_vcf` and `dbSNP_vcf_index` are now optional. dbSNP only fills the ID column, and the DRAGEN-GATK recipe does not use it.
+- `vg.giraffe` memory is now set by a `memory_gb` input, with a default of 80 GB instead of a fixed 60 GB. With the HPRC v2.1 GRCh38 graph, Giraffe peaked at 73 GB.
 
 ### Fixed
 
+- `clair.clair3` Illumina full-alignment. In every upstream `hkubal/clair3` image (checked: v2.0.3, v2.0.6), `realigner.cpp` declares `free_memory` `static`, so the realigner library doesn't export it; each full-alignment chunk crashed with `No symbol free_memory found in library`, `run_clair3.sh` still exited 0, and the merged VCF lost about half its calls (HG003 chr20: recall 0.55 SNP / 0.49 indel). The task now uses a new `ghcr.io/stjudecloud/clair3` image (`docker/clair3`: `hkubal/clair3:v2.0.6` with the `static` removed and the realigner rebuilt), and fails if the full-alignment log reports a crashed chunk.
+- `gatk4.haplotype_caller` no longer hardcodes a 6,000 MB initial Java heap (`-Xms6000m`). With `memory_gb` below 7 the maximum heap was smaller than the initial heap and the JVM would not start. The initial heap is now the smaller of 6 GB and the maximum heap.
 - `minimap2.index` documents that its `alt_contigs` input has no effect: minimap2 does not store `--alt` in a saved `.mmi`, so ALT-aware mapping needs `minimap2.align`'s new `alt_contigs` input.
 - `picard.create_sequence_dictionary` now writes the dictionary with `-O` into the task directory. It previously redirected stdout and let Picard write the `.dict` next to the input FASTA, which fails on read-only input mounts and otherwise yields an empty output.
 

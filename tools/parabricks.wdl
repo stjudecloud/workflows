@@ -3,7 +3,7 @@ version 1.3
 
 task fq2bam {
     meta {
-        description: "Align paired-end FASTQs with NVIDIA Parabricks `fq2bam` (GPU BWA-MEM), then coordinate-sort and mark duplicates"
+        description: "Align paired-end or single-end FASTQs with NVIDIA Parabricks `fq2bam` (GPU BWA-MEM), then coordinate-sort and mark duplicates"
         help: "`fq2bam` reproduces BWA-MEM 0.7.17 followed by coordinate sorting and GATK MarkDuplicates. Alignments depend on the BWA batch size (`-K`); the default `chunk_size` matches the `bwamem2.align` default, so CPU runs with the same value can be compared read by read."
         outputs: {
             bam: "Coordinate-sorted BAM, with duplicates marked unless `mark_duplicates` is false",
@@ -16,10 +16,17 @@ task fq2bam {
         bwa_db_tar_gz: "Gzipped tar archive of the reference FASTA and its BWA index, as made by `bwa.build_bwa_db`"
         reference_fasta_index: "samtools faidx index of the reference FASTA in `bwa_db_tar_gz`"
         read_one_fastqs_gz: "Gzipped FASTQ read one files, one per read group"
-        read_two_fastqs_gz: "Gzipped FASTQ read two files, in the same order as `read_one_fastqs_gz`"
-        read_groups: "SAM read group records, one per FASTQ pair, in the same order as `read_one_fastqs_gz`. Format: '@RG\\tID:foo\\tSM:bar\\tPU:baz'"
+        read_groups: "SAM read group records, one per FASTQ (pair), in the same order as `read_one_fastqs_gz`. Format: '@RG\\tID:foo\\tSM:bar\\tPU:baz'"
         prefix: "Prefix for the output files. The extension `.bam` will be added."
+        read_two_fastqs_gz: {
+            description: "Gzipped FASTQ read two files, in the same order as `read_one_fastqs_gz`",
+            help: "Leave empty for single-end reads: each `read_one_fastqs_gz` file is then aligned with `--in-se-fq`.",
+        }
         mark_duplicates: "Whether to mark duplicates"
+        copy_comments: {
+            description: "Copy each FASTQ comment to the BAM record (BWA `-C`)",
+            help: "The comment must already be SAM-formatted tags, e.g. from `samtools fastq -T`. Use this to carry per-read tags, such as Ultima's `tp` and `t0`, through realignment.",
+        }
         low_memory: "Use Parabricks low-memory mode, for GPUs with less GPU memory than the default mode needs"
         chunk_size: {
             description: "Number of input bases BWA processes per batch (`-K`)",
@@ -38,10 +45,11 @@ task fq2bam {
         File bwa_db_tar_gz
         File reference_fasta_index
         Array[File]+ read_one_fastqs_gz
-        Array[File]+ read_two_fastqs_gz
         Array[String]+ read_groups
         String prefix
+        Array[File] read_two_fastqs_gz = []
         Boolean mark_duplicates = true
+        Boolean copy_comments = false
         Boolean low_memory = false
         Int chunk_size = 10000000
         Int ngpu = 1
@@ -67,15 +75,19 @@ task fq2bam {
         mapfile -t read_one < "~{write_lines(read_one_fastqs_gz)}"
         mapfile -t read_two < "~{write_lines(read_two_fastqs_gz)}"
         mapfile -t read_group < "~{write_lines(read_groups)}"
-        if [ "${#read_one[@]}" -ne "${#read_two[@]}" ] \
-            || [ "${#read_one[@]}" -ne "${#read_group[@]}" ]
+        if [ "${#read_one[@]}" -ne "${#read_group[@]}" ] \
+            || { [ "${#read_two[@]}" -ne 0 ] && [ "${#read_two[@]}" -ne "${#read_one[@]}" ]; }
         then
-            >&2 echo "read_one_fastqs_gz, read_two_fastqs_gz and read_groups must be the same length"
+            >&2 echo "read_groups (and read_two_fastqs_gz, if given) must be as long as read_one_fastqs_gz"
             exit 1
         fi
         in_fq=()
         for i in "${!read_one[@]}"; do
-            in_fq+=(--in-fq "${read_one[$i]}" "${read_two[$i]}" "${read_group[$i]}")
+            if [ "${#read_two[@]}" -eq 0 ]; then
+                in_fq+=(--in-se-fq "${read_one[$i]}" "${read_group[$i]}")
+            else
+                in_fq+=(--in-fq "${read_one[$i]}" "${read_two[$i]}" "${read_group[$i]}")
+            fi
         done
 
         mkdir tmp
@@ -86,7 +98,7 @@ task fq2bam {
             ~{if mark_duplicates
                 then "--out-duplicate-metrics '" + prefix + ".duplicate_metrics.txt'"
                 else "--no-markdups"} \
-            --bwa-options='-K ~{chunk_size}' \
+            --bwa-options='-K ~{chunk_size}~{if copy_comments then " -C" else ""}' \
             ~{if low_memory then "--low-memory" else ""} \
             --memory-limit ~{sort_memory_limit_gb} \
             --num-gpus ~{ngpu} \

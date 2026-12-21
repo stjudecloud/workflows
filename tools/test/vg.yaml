@@ -20,6 +20,24 @@ giraffe:
         - reference/GRCh38.chrY_chrM.dist
       zipcode_name:
         - reference/GRCh38.chrY_chrM.shortread.zipcodes
+  - name: ref_paths
+    inputs:
+      read_one_fastq_gz:
+        - fastqs/test_R1.fq.gz
+      read_two_fastq_gz:
+        - fastqs/test_R2.fq.gz
+      gbz_graph:
+        - reference/GRCh38.chrY_chrM.giraffe.gbz
+      minimizer_index:
+        - reference/GRCh38.chrY_chrM.shortread.withzip.min
+      distance_index:
+        - reference/GRCh38.chrY_chrM.dist
+      zipcode_name:
+        - reference/GRCh38.chrY_chrM.shortread.zipcodes
+      ref_paths:
+        - reference/GRCh38.chrY_chrM.dict
+      memory_gb:
+        - 8
   - name: output_formats
     inputs:
       read_one_fastq_gz:

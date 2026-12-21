@@ -39,9 +39,18 @@ workflow align {
         giraffe_minimizer_index: "The vg minimizer index file for the reference genome"
         giraffe_zipcode_name: "The vg zipcode name file for the reference genome"
         giraffe_distance_index: "The vg distance index file for the reference genome"
+        giraffe_ref_paths: {
+            description: "Optional ordered list of graph paths for vg giraffe's BAM output",
+            help: "Needed for graphs with more than one reference assembly (e.g. HPRC graphs, which carry GRCh38 and CHM13). List the reference's paths (e.g. `GRCh38#0#chr1`) in the order of `reference_fasta`.",
+        }
         minimap2_reference: "The minimap2 index file for the reference genome"
         bwamem_reference: "The BWA index tar.gz file for the reference genome"
         dragmap_hash_table: "The DRAGMAP hash table tar.gz file for the reference genome. Required when `run_dragmap` is true."
+        reference_dict: {
+            description: "Optional sequence dictionary of `reference_fasta`",
+            help: "If provided, vg giraffe's BAM header is rewritten to list every contig of this dictionary, with its @SQ lines (checksums describe `reference_fasta`, and tools such as Strelka2 that require every reference contig accept the BAM). The graph's reference paths, after `giraffe_contig_prefix` is stripped, must be the dictionary's first contigs in the same order (see `giraffe_ref_paths`).",
+        }
+        giraffe_contig_prefix: "Optional prefix to strip from vg giraffe's @SQ names (e.g. `GRCh38#0#`) so they match `reference_fasta`"
         output_prefix: "Output file prefix for aligned reads"
         run_bwamem: "Whether to run BWA-MEM alignment"
         run_bwamem2: "Whether to run BWA-MEM2 alignment"
@@ -62,9 +71,12 @@ workflow align {
         File? giraffe_minimizer_index
         File? giraffe_zipcode_name
         File? giraffe_distance_index
+        File? giraffe_ref_paths
         File? minimap2_reference
         File? bwamem_reference
         File? dragmap_hash_table
+        File? reference_dict
+        String? giraffe_contig_prefix
         String output_prefix = "aligned_output"
         Boolean run_bwamem = true
         Boolean run_bwamem2 = true
@@ -105,10 +117,20 @@ workflow align {
             minimizer_index = select_first([giraffe_minimizer_index]),
             zipcode_name = select_first([giraffe_zipcode_name]),
             distance_index = select_first([giraffe_distance_index]),
+            ref_paths = giraffe_ref_paths,
             output_name = "~{output_prefix}_vg.bam",
             output_format = "BAM",
             ncpu,
             modify_disk_size_gb,
+        }
+
+        if (defined(giraffe_contig_prefix) || defined(reference_dict)) {
+            call samtools.reheader as giraffe_reheader {
+                bam = vg_giraffe.alignments,
+                sequence_dictionary = reference_dict,
+                contig_prefix = select_first([giraffe_contig_prefix, ""]),
+                all_dictionary_contigs = defined(reference_dict),
+            }
         }
 
         call read_group_ds.read_group_to_string as read_group_array_ws {
@@ -117,7 +139,7 @@ workflow align {
         }
 
         call samtools.addreplacerg {
-            bam = vg_giraffe.alignments,
+            bam = select_first([giraffe_reheader.reheadered_bam, vg_giraffe.alignments]),
             orphan_only = false,
             read_group_line = select_first([
                 read_group_array_ws.validated_read_group_array,

@@ -20,6 +20,10 @@ task align {
         prefix: "Prefix for the BAM file. The extension `.bam` will be added."
         smart_pairing: "If true, enable smart pairing mode for paired-end reads"
         skip_mate_rescue: "If true, skip mate rescue for paired-end reads"
+        copy_comments: {
+            description: "Copy each FASTQ comment to the BAM record (`-C`)",
+            help: "The comment must already be SAM-formatted tags, e.g. from `samtools fastq -T`. Use this to carry per-read tags, such as Ultima's `tp` and `t0`, through realignment.",
+        }
         seed_length: "Seed value for the BWA-MEM2 aligner"
         min_score: "Minimum score threshold for reporting alignments"
         chunk_size: {
@@ -41,6 +45,7 @@ task align {
             "")
         Boolean smart_pairing = false
         Boolean skip_mate_rescue = false
+        Boolean copy_comments = false
         Int seed_length = 19
         Int min_score = 30
         Int chunk_size = 10000000
@@ -72,6 +77,7 @@ task align {
             -K ~{chunk_size} \
             ~{if smart_pairing then "-p" else ""} \
             ~{if skip_mate_rescue then "-S" else ""} \
+            ~{if copy_comments then "-C" else ""} \
             bwa_db/"$PREFIX" \
             "~{read_one_fastq_gz}" \
             ~{if defined(read_two_fastq_gz) then "\"~{read_two_fastq_gz}\"" else ""} \

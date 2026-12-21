@@ -205,6 +205,10 @@ task bwa_mem {
         }
         read_two_fastq_gz: "Input gzipped FASTQ read two file to align with bwa"
         prefix: "Prefix for the BAM file. The extension `.bam` will be added."
+        copy_comments: {
+            description: "Copy each FASTQ comment to the BAM record (`-C`)",
+            help: "The comment must already be SAM-formatted tags, e.g. from `samtools fastq -T`. Use this to carry per-read tags, such as Ultima's `tp` and `t0`, through realignment.",
+        }
         use_all_cores: {
             description: "Use all cores? Recommended for cloud environments.",
             group: "Common",
@@ -212,6 +216,10 @@ task bwa_mem {
         ncpu: {
             description: "Number of cores to allocate for task",
             group: "Common",
+        }
+        chunk_size: {
+            description: "Number of input bases to process per batch (`-K`)",
+            help: "Paired-end insert size statistics are estimated per batch, so the alignments depend on the batch size. Without `-K`, BWA uses 10,000,000 bases per thread, which makes the output depend on `ncpu`. The fixed default gives the same alignments regardless of thread count, matches the `bwamem2.align` default, and is the value NVIDIA Parabricks `fq2bam` documents for matching CPU output.",
         }
         modify_disk_size_gb: "Add to or subtract from dynamic disk space allocation. Default disk size is determined by the size of the inputs. Specified in GB."
     }
@@ -223,8 +231,10 @@ task bwa_mem {
         File? read_two_fastq_gz
         String prefix = sub(basename(read_one_fastq_gz), "([_\\.][rR][12])?(\\.subsampled)?\\.(fastq|fq)(\\.gz)?$",
             "")
+        Boolean copy_comments = false
         Boolean use_all_cores = false
         Int ncpu = 4
+        Int chunk_size = 10000000
         Int modify_disk_size_gb = 0
     }
 
@@ -255,6 +265,8 @@ task bwa_mem {
         bwa mem \
             -t "$n_cores" \
             -R "~{read_group}" \
+            -K ~{chunk_size} \
+            ~{if copy_comments then "-C" else ""} \
             bwa_db/"$PREFIX" \
             "~{basename(read_one_fastq_gz)}" \
             ~{if defined(read_two_fastq_gz)

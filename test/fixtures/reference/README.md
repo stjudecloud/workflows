@@ -68,6 +68,14 @@ FASTA index for GRCh38 reference containing `chrY` and `chrM` only
 
 Picard interval list covering all of `chrY` and `chrM` in `GRCh38.chrY_chrM.fa` (header copied from `GRCh38.chrY_chrM.dict`). Used as the `intervals` input in the `mutect2` task tests and as the `calling_interval_list` for scattering the `mutect2` workflow.
 
+## GRCh38.chrY_chrM.str_table.zip
+
+GATK short tandem repeat (STR) table for `GRCh38.chrY_chrM.fa`, built with `gatk ComposeSTRTableFile` (GATK 4.6.2.0, the `gatk4.compose_str_table` task's container). Used as the `str_table` input in the `calibrate_dragstr_model` task tests.
+
+## GRCh38.chrY_chrM_chr1_chr19.dict
+
+Sequence dictionary listing `chrY`, `chrM`, `chr1` and `chr19`, in that order: the `@SQ` lines of `GRCh38.chrY_chrM.dict` (without `UR`) followed by those of `GRCh38.chr1_chr19.dict`. Its first two contigs match the chrY/chrM test BAMs, so the `samtools.reheader` `all_dictionary_contigs` test adds `chr1` and `chr19` to the header.
+
 ## Homo_sapiens_assembly38.dbsnp138.top5000.vcf
 
 First 5000 records for hg38 from dbsnp version 138.

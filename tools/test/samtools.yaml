@@ -266,6 +266,21 @@ bam_to_fastq:
 #       remove_unaligned_and_secondary:
 #         - true
 #         - false
+  - name: cram_with_tags
+    inputs:
+      bam:
+        - bams/test.bwa_aln_pe.chrY_chrM.cram
+      reference_fasta:
+        - reference/GRCh38.chrY_chrM.fa
+      reference_fasta_index:
+        - reference/GRCh38.chrY_chrM.fa.fai
+      prefix:
+        - test
+      paired_end:
+        - true
+        - false
+      tags_to_keep:
+        - ["XT", "X0"]
 position_sorted_fixmate:
   - name: works
     inputs:
@@ -318,3 +333,46 @@ sort:
         - bams/test.bwa_aln_pe.chrY_chrM.bam
       ncpu:
         - 1
+reheader:
+  - name: strip_prefix
+    inputs:
+      bam:
+        - bams/test.bwa_aln_pe.chrY_chrM.bam
+      contig_prefix:
+        - chr
+  - name: sequence_dictionary
+    inputs:
+      bam:
+        - bams/test.bwa_aln_pe.chrY_chrM.bam
+      sequence_dictionary:
+        - reference/GRCh38.chrY_chrM.dict
+  - name: contig_missing_from_dictionary_fails
+    inputs:
+      bam:
+        - bams/test.bwa_aln_pe.chrY_chrM.bam
+      sequence_dictionary:
+        - reference/GRCh38.chrY_chrM.dict
+      contig_prefix:
+        - chr
+    assertions:
+      exit_code: 1
+      stderr:
+        - "contig not in sequence dictionary: Y"
+  - name: all_dictionary_contigs
+    inputs:
+      bam:
+        - bams/test.bwa_aln_pe.chrY_chrM.bam
+      sequence_dictionary:
+        - reference/GRCh38.chrY_chrM_chr1_chr19.dict
+      all_dictionary_contigs:
+        - true
+  - name: all_dictionary_contigs_requires_dictionary_fails
+    inputs:
+      bam:
+        - bams/test.bwa_aln_pe.chrY_chrM.bam
+      all_dictionary_contigs:
+        - true
+    assertions:
+      exit_code: 1
+      stderr:
+        - "all_dictionary_contigs requires sequence_dictionary"

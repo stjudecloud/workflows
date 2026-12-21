@@ -31,6 +31,16 @@ align:
     assertions:
       stderr:
         - "Read 1 ALT contigs"
+  - name: copy_comments
+    inputs:
+      read_one_fastq_gz:
+        - fastqs/test_R1.with_tags.fq.gz
+      read_group:
+        - "@RG\\tID:test\\tSM:test"
+      reference_index:
+        - reference/GRCh38.chrY_chrM.bwamem2_db.tar.gz
+      copy_comments:
+        - true
 index:
   - name: works
     tags: [ reference, slow ]

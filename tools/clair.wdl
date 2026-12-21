@@ -165,6 +165,15 @@ task clair3 {
             ~{if defined(vcf_candidates) then "--vcf_fn='~{vcf_candidates}'" else ""} \
             ~{if gvcf then "--gvcf" else ""}
 
+        # run_clair3.sh exits 0 even when full-alignment chunks crash, and the merged VCF then silently drops
+        # the low-quality pileup calls those chunks should have re-called.
+        fa_log="~{output_dir}/log/6_call_var_bam_full_alignment.log"
+        if grep -s -q -e "No full-alignment output" -e "Traceback" "$fa_log"; then
+            >&2 echo "Clair3 full-alignment failed in at least one chunk (see $fa_log):"
+            grep -e "No full-alignment output" -e "Error" "$fa_log" | head -n 20 >&2 || true
+            exit 1
+        fi
+
         rm -rf "$ref_fasta" "$ref_fasta.fai" "~{filename}" "~{filename}.bai"
     >>>
 

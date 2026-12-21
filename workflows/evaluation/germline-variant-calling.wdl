@@ -6,6 +6,7 @@ import "../../tools/gatk4.wdl"
 import "../../tools/manta.wdl"
 import "../../tools/strelka.wdl"
 import "../variant-calling/haplotype_caller.wdl" as hc
+import "../variant-calling/haplotype_caller_dragen.wdl" as hc_dragen
 
 workflow variant_calling {
     meta {
@@ -26,6 +27,8 @@ workflow variant_calling {
             strelka_log: "Log file from the Strelka workflow execution",
             haplotype_caller_vcf: "VCF file output by GATK HaplotypeCaller after VQSR and genotype posterior calculation",
             haplotype_caller_vcf_index: "Index file for the HaplotypeCaller VCF output",
+            haplotype_caller_dragen_vcf: "VCF file output by GATK HaplotypeCaller in DRAGEN mode after the DRAGEN hard filter",
+            haplotype_caller_dragen_vcf_index: "Index file for the DRAGEN-mode HaplotypeCaller VCF output",
         }
         allowNestedInputs: true
     }
@@ -35,11 +38,12 @@ workflow variant_calling {
         processed_bam_index: "BAI index file associated with the input BAM file"
         reference_genome: "Reference genome in FASTA format that corresponds to the alignments in the input BAM file"
         reference_genome_index: "Index file for the reference genome FASTA, typically with a .fai extension"
-        reference_genome_dictionary: "Dictionary file for FASTA format genome. Required if `run_haplotype_caller` is true."
-        dbSNP_vcf: "dbSNP VCF file. Required if `run_haplotype_caller` is true."
-        dbSNP_vcf_index: "dbSNP VCF index file. Required if `run_haplotype_caller` is true."
+        reference_genome_dictionary: "Dictionary file for FASTA format genome. Required if `run_haplotype_caller` or `run_haplotype_caller_dragen` is true."
+        dbSNP_vcf: "dbSNP VCF file. Required if `run_haplotype_caller` is true; optional for `run_haplotype_caller_dragen`."
+        dbSNP_vcf_index: "dbSNP VCF index file. Required if `dbSNP_vcf` is provided."
+        str_table: "STR table for the reference, from `gatk4.compose_str_table`. Required if `run_haplotype_caller_dragen` is true."
         interval_list: {
-            description: "Interval list indicating regions in which to call variants. Required if `run_haplotype_caller` is true.",
+            description: "Interval list indicating regions in which to call variants. Required if either HaplotypeCaller is run.",
             external_help: "https://gatk.broadinstitute.org/hc/en-us/articles/360035531852-Intervals-and-interval-lists",
         }
         known_indels_sites_vcfs: "Optional array of VCF files containing known indel sites to be used in variant calling and filtering"
@@ -49,6 +53,7 @@ workflow variant_calling {
         run_clair: "Whether to run Clair for variant calling"
         run_deepvariant: "Whether to run DeepVariant for variant calling"
         run_haplotype_caller: "Whether to run GATK's Haplotype Caller for variant calling"
+        run_haplotype_caller_dragen: "Whether to run GATK's Haplotype Caller in DRAGEN mode (`haplotype_caller_dragen` workflow)"
         run_manta: "Whether to run Manta for structural variant calling"
         run_strelka: "Whether to run Strelka for variant calling"
     }
@@ -63,6 +68,7 @@ workflow variant_calling {
         File? dbSNP_vcf
         #@ except: NamingConvention
         File? dbSNP_vcf_index
+        File? str_table
         File? interval_list
         Array[File] known_indels_sites_vcfs = []
         Array[File] known_indels_sites_indices = []
@@ -71,6 +77,7 @@ workflow variant_calling {
         Boolean run_clair = true
         Boolean run_deepvariant = true
         Boolean run_haplotype_caller = true
+        Boolean run_haplotype_caller_dragen = false
         Boolean run_manta = true
         Boolean run_strelka = true
     }
@@ -128,6 +135,20 @@ workflow variant_calling {
         }
     }
 
+    if (run_haplotype_caller_dragen) {
+        call hc_dragen.haplotype_caller_dragen {
+            bam = processed_bam,
+            bam_index = processed_bam_index,
+            reference_fasta = reference_genome,
+            reference_fasta_index = reference_genome_index,
+            reference_dict = select_first([reference_genome_dictionary]),
+            str_table = select_first([str_table]),
+            interval_list = select_first([interval_list]),
+            dbSNP_vcf,
+            dbSNP_vcf_index,
+        }
+    }
+
     output {
         File? clair_vcf = clair3.pileup_vcf
         File? clair_full_vcf = clair3.full_alignment_vcf
@@ -143,5 +164,7 @@ workflow variant_calling {
         File? strelka_log = strelka_germline.log_file
         File? haplotype_caller_vcf = haplotype_caller.vcf_final
         File? haplotype_caller_vcf_index = haplotype_caller.vcf_final_index
+        File? haplotype_caller_dragen_vcf = haplotype_caller_dragen.vcf_final
+        File? haplotype_caller_dragen_vcf_index = haplotype_caller_dragen.vcf_final_index
     }
 }

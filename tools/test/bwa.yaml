@@ -54,6 +54,16 @@ bwa_mem:
         - reference/GRCh38.chrY_chrM.bwa_db.tar.gz
       ncpu:
         - 1
+  - name: copy_comments
+    inputs:
+      read_one_fastq_gz:
+        - fastqs/test_R1.with_tags.fq.gz
+      read_group:
+        - "@RG\\tID:test\\tSM:test"
+      bwa_db_tar_gz:
+        - reference/GRCh38.chrY_chrM.bwa_db.tar.gz
+      copy_comments:
+        - true
 build_bwa_db:
   - name: works
     tags: [ reference, slow ]

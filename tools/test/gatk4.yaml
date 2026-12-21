@@ -61,6 +61,39 @@ haplotype_caller:
           - reference/Homo_sapiens_assembly38.dbsnp138.top5000.vcf.idx
       interval_list:
         - chr1_chr19.interval_list
+  - name: dragen_mode
+    tags: [ slow ]
+    inputs:
+      $sample:
+        bam:
+          - bams/test.bwa_aln_pe.with_variants.chrY_chrM.bam
+        bam_index:
+          - bams/test.bwa_aln_pe.with_variants.chrY_chrM.bam.bai
+      $reference:
+        fasta:
+          - reference/GRCh38.chrY_chrM.fa
+        fasta_index:
+          - reference/GRCh38.chrY_chrM.fa.fai
+        dict:
+          - reference/GRCh38.chrY_chrM.dict
+      interval_list:
+        - reference/GRCh38.chrY_chrM.interval_list
+      dragstr_params:
+        - test.bwa_aln_pe.with_variants.chrY_chrM.dragstr_params.txt
+      dragen_mode:
+        - true
+      use_soft_clipped_bases:
+        - true
+      # below the 6 GB initial heap that used to be hardcoded
+      memory_gb:
+        - 4
+    assertions:
+      stderr:
+        - "--dragen-mode true"
+        - "--dragstr-params-path"
+      outputs:
+        vcf:
+          - Name: test.bwa_aln_pe.with_variants.chrY_chrM.vcf.gz
 split_n_cigar_reads:
   - name: works
     inputs:
@@ -115,3 +148,47 @@ compose_str_table:
           - reference/GRCh38.chrY_chrM.fa.fai
         dict:
           - reference/GRCh38.chrY_chrM.dict
+calibrate_dragstr_model:
+  - name: works
+    inputs:
+      $sample:
+        bam:
+          - bams/test.bwa_aln_pe.with_variants.chrY_chrM.bam
+        bam_index:
+          - bams/test.bwa_aln_pe.with_variants.chrY_chrM.bam.bai
+      $reference:
+        fasta:
+          - reference/GRCh38.chrY_chrM.fa
+        fasta_index:
+          - reference/GRCh38.chrY_chrM.fa.fai
+        dict:
+          - reference/GRCh38.chrY_chrM.dict
+      str_table:
+        - reference/GRCh38.chrY_chrM.str_table.zip
+      ncpu:
+        - 1
+        - 2
+    assertions:
+      outputs:
+        dragstr_params:
+          - Name: test.bwa_aln_pe.with_variants.chrY_chrM.dragstr_params.txt
+  - name: with_interval_list
+    inputs:
+      $sample:
+        bam:
+          - bams/test.bwa_aln_pe.with_variants.chrY_chrM.bam
+        bam_index:
+          - bams/test.bwa_aln_pe.with_variants.chrY_chrM.bam.bai
+      $reference:
+        fasta:
+          - reference/GRCh38.chrY_chrM.fa
+        fasta_index:
+          - reference/GRCh38.chrY_chrM.fa.fai
+        dict:
+          - reference/GRCh38.chrY_chrM.dict
+      str_table:
+        - reference/GRCh38.chrY_chrM.str_table.zip
+      interval_list:
+        - reference/GRCh38.chrY_chrM.interval_list
+      ncpu:
+        - 1

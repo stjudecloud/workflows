@@ -789,6 +789,15 @@ task bam_to_fastq {
 
     parameter_meta {
         bam: "Input BAM format file to convert to FASTQ(s)"
+        reference_fasta: {
+            description: "Reference FASTA the input was aligned to. Needed when `bam` is a CRAM.",
+            help: "Uncompressed or bgzip-compressed. Without it, samtools tries the CRAM header's `UR` path and then the EBI reference server, which fails on most HPC nodes.",
+        }
+        reference_fasta_index: "samtools faidx index for `reference_fasta` (plus the `.gzi` index next to it if `reference_fasta` is bgzipped)"
+        tags_to_keep: {
+            description: "Read tags to copy into each FASTQ header comment (`samtools fastq -T`)",
+            help: "The tags are written as SAM `TAG:TYPE:VALUE` fields after the read name, so an aligner run with `-C` (BWA, BWA-MEM2, Parabricks `fq2bam`) puts them back on the aligned records. Example: `[\"tp\", \"t0\"]` for Ultima reads.",
+        }
         bitwise_filter: {
             description: "A set of 4 possible read filters to apply during conversion to FASTQ.",
             help: "This is a `FlagFilter` object (see ../data_structures/flag_filter.wdl for more information). By default, it will **remove secondary and supplementary reads** from the output FASTQs.",
@@ -838,6 +847,9 @@ task bam_to_fastq {
 
     input {
         File bam
+        File? reference_fasta
+        File? reference_fasta_index
+        Array[String] tags_to_keep = []
         FlagFilter bitwise_filter = FlagFilter {
             include_if_all: "0x0",
             exclude_if_any: "0x900",
@@ -875,12 +887,22 @@ task bam_to_fastq {
         # -1 because samtools uses one more core than `--threads` specifies
         n_cores=$(( n_cores - 1 ))
 
+        ~{if defined(reference_fasta)
+            then "ln -s '" + select_first([reference_fasta]) + "' reference.fa"
+            else ""}
+        ~{if defined(reference_fasta_index)
+            then "ln -s '" + select_first([
+                reference_fasta_index,
+            ]) + "' reference.fa.fai"
+            else ""}
+
         mkfifo bam_pipe
         if ! ~{collated} && ~{paired_end}; then
             samtools collate \
                 ~{if retain_collated_bam then "" else "-u"} \
                 --threads "$n_cores" \
                 ~{if fast_mode then "-f" else ""} \
+                ~{if defined(reference_fasta) then "--reference reference.fa" else ""} \
                 -O \
                 "~{bam}" \
                 | tee ~{if retain_collated_bam
@@ -889,7 +911,9 @@ task bam_to_fastq {
                 > bam_pipe \
                 &
         else
-            samtools view -h --threads "$n_cores" "~{bam}" > bam_pipe &
+            samtools view -h --threads "$n_cores" \
+                ~{if defined(reference_fasta) then "--reference reference.fa" else ""} \
+                "~{bam}" > bam_pipe &
         fi
 
         samtools fastq \
@@ -899,6 +923,9 @@ task bam_to_fastq {
             --rf "~{bitwise_filter.include_if_any}" \
             -G "~{bitwise_filter.exclude_if_all}" \
             ~{if append_read_number then "-N" else "-n"} \
+            ~{if length(tags_to_keep) > 0
+                then "-T '" + sep(",", tags_to_keep) + "'"
+                else ""} \
             -1 ~{if paired_end
                 then "\"" + prefix + ".R1.fastq.gz\""
                 else "\"" + prefix + ".fastq.gz\""} \
@@ -1458,6 +1485,127 @@ task sort {
     requirements {
         cpu: ncpu
         memory: "~{memory_gb} GB"
+        disks: "~{disk_size_gb} GB"
+        container: "quay.io/biocontainers/samtools:1.19.2--h50ea8bc_0"
+        maxRetries: 1
+    }
+}
+
+task reheader {
+    meta {
+        description: "Renames and replaces the @SQ lines of a BAM header without changing the alignments"
+        help: "Strips `contig_prefix` from each @SQ name (e.g. `GRCh38#0#` from the PanSN path names vg giraffe writes) and, if `sequence_dictionary` is given, replaces each @SQ line with that dictionary's line for the same contig, so that M5 and other tags describe the linear reference rather than the graph path. Records refer to contigs by index, so the BAM's @SQ lines keep their number and order: a contig missing from the dictionary, or with a different length, is an error. With `all_dictionary_contigs`, the dictionary's remaining @SQ lines are added after the BAM's, so the header lists every reference contig (some tools, e.g. Strelka2, require that). All other header lines are kept."
+        outputs: {
+            reheadered_bam: "The input BAM with the rewritten header",
+        }
+    }
+
+    parameter_meta {
+        bam: "Input BAM format file"
+        sequence_dictionary: {
+            description: "Optional sequence dictionary (.dict) of the linear reference whose @SQ lines replace the BAM's",
+            help: "Matched by contig name after `contig_prefix` is removed.",
+        }
+        contig_prefix: "Literal prefix to remove from the start of each @SQ name. Names without it are left as they are."
+        prefix: "Prefix for the BAM file. The extension `.bam` will be added."
+        all_dictionary_contigs: {
+            description: "Write every @SQ line of `sequence_dictionary`, in dictionary order. Requires `sequence_dictionary`.",
+            help: "The BAM's contigs (after `contig_prefix` is removed) must be the first contigs of the dictionary, in the same order, so that every record keeps its contig index; otherwise the task fails. vg giraffe output written with `--ref-paths` in reference order meets this.",
+        }
+        modify_disk_size_gb: "Add to or subtract from dynamic disk space allocation. Default disk size is determined by the size of the inputs. Specified in GB."
+    }
+
+    input {
+        File bam
+        File? sequence_dictionary
+        String contig_prefix = ""
+        String prefix = basename(bam, ".bam") + ".reheader"
+        Boolean all_dictionary_contigs = false
+        Int modify_disk_size_gb = 0
+    }
+
+    Float bam_size = size(bam, "GB")
+    Int disk_size_gb = ceil(bam_size * 2) + 10 + modify_disk_size_gb
+
+    String outfile_name = prefix + ".bam"
+
+    command <<<
+        set -euo pipefail
+
+        if ~{all_dictionary_contigs} && [ -z "~{sequence_dictionary}" ]; then
+            >&2 echo "all_dictionary_contigs requires sequence_dictionary"
+            exit 1
+        fi
+
+        samtools view -H "~{bam}" > original_header.sam
+
+        awk -v p="~{contig_prefix}" -v dict="~{sequence_dictionary}" \
+            -v all="~{if all_dictionary_contigs then "1" else "0"}" '
+            function die(msg) {
+                print msg > "/dev/stderr"
+                failed = 1
+                exit 1
+            }
+            function add_remaining(   j) {
+                for (j = sq + 1; j <= dn; j++) print dict_line[dict_name[j]]
+                added = 1
+            }
+            BEGIN {
+                FS = OFS = "\t"
+                if (dict != "") {
+                    while ((getline line < dict) > 0) {  # cSpell:disable-line
+                        if (line !~ /^@SQ\t/) continue
+                        n = split(line, f, "\t")
+                        for (i = 2; i <= n; i++) {
+                            if (f[i] ~ /^SN:/) name = substr(f[i], 4)
+                            if (f[i] ~ /^LN:/) len = substr(f[i], 4)
+                        }
+                        dict_line[name] = line
+                        dict_len[name] = len
+                        dict_name[++dn] = name
+                    }
+                }
+            }
+            /^@SQ\t/ && all && added {
+                die("@SQ lines are not contiguous in the BAM header")
+            }
+            /^@SQ\t/ {
+                sq++
+                for (i = 2; i <= NF; i++) {
+                    if ($i ~ /^SN:/ && index($i, "SN:" p) == 1) $i = "SN:" substr($i, length(p) + 4)
+                    if ($i ~ /^SN:/) name = substr($i, 4)
+                    if ($i ~ /^LN:/) len = substr($i, 4)
+                }
+                if (dict != "") {
+                    if (!(name in dict_line)) {
+                        die("contig not in sequence dictionary: " name)
+                    }
+                    if (dict_len[name] != len) {
+                        die("length differs from sequence dictionary: " name)
+                    }
+                    if (all && dict_name[sq] != name) {
+                        die("BAM contig " sq " is " name ", dictionary contig " sq " is " dict_name[sq])
+                    }
+                    print dict_line[name]
+                    next
+                }
+            }
+            all && sq && !added { add_remaining() }
+            { print }
+            END { if (all && !added && !failed) add_remaining() }
+        ' original_header.sam > new_header.sam
+
+        samtools reheader new_header.sam "~{bam}" > "~{outfile_name}"
+        rm original_header.sam new_header.sam
+    >>>
+
+    output {
+        File reheadered_bam = outfile_name
+    }
+
+    requirements {
+        cpu: 1
+        memory: "4 GB"
         disks: "~{disk_size_gb} GB"
         container: "quay.io/biocontainers/samtools:1.19.2--h50ea8bc_0"
         maxRetries: 1

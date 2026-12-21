@@ -335,6 +335,7 @@ task apply_bqsr {
 task haplotype_caller {
     meta {
         description: "Calls germline SNPs and indels via local re-assembly of haplotypes."
+        help: "Set `dragen_mode` to run the DRAGEN-GATK germline calling model (`--dragen-mode`), ideally with `dragstr_params` from `calibrate_dragstr_model` for the same BAM. The DRAGEN-GATK single-sample recipe calls without BQSR, uses soft-clipped bases (`use_soft_clipped_bases = true`) and hard-filters the output on `QUAL < 10.4139` instead of running VQSR."
         external_help: "https://gatk.broadinstitute.org/hc/en-us/articles/360037225632-HaplotypeCaller"
         outputs: {
             vcf: "VCF file containing called variants",
@@ -352,8 +353,13 @@ task haplotype_caller {
         fasta: "Reference genome in FASTA format"
         fasta_index: "Index for FASTA format genome"
         dict: "Dictionary file for FASTA format genome"
-        dbSNP_vcf: "dbSNP VCF file"
-        dbSNP_vcf_index: "dbSNP VCF index file"
+        dbSNP_vcf: "Optional dbSNP VCF file. If provided, its IDs are used to annotate the ID column of called variants."
+        dbSNP_vcf_index: "dbSNP VCF index file. Required if `dbSNP_vcf` is provided."
+        dragstr_params: {
+            description: "Optional DRAGstr model parameters from `calibrate_dragstr_model`, estimated on the same BAM",
+            help: "Passed as `--dragstr-params-path`, which replaces HaplotypeCaller's other PCR indel error correction with the DRAGstr model. Intended for use with `dragen_mode`.",
+            external_help: "https://gatk.broadinstitute.org/hc/en-us/articles/360037225632-HaplotypeCaller#--dragstr-params-path",
+        }
         reference_confidence: {
             description: "Reference confidence mode to run HaplotypeCaller in.",
             help: "If `NONE`, HaplotypeCaller will run in default mode and only output variant sites. If `GVCF`, HaplotypeCaller will run in GVCF mode and output both variant and non-variant sites with reference confidence scores. If `BP_RESOLUTION`, HaplotypeCaller will run in GVCF mode but output non-variant sites at base pair resolution instead of block resolution.",
@@ -361,9 +367,14 @@ task haplotype_caller {
             external_help: "https://gatk.broadinstitute.org/hc/en-us/articles/360037225632-HaplotypeCaller#--emit-ref-confidence",
         }
         prefix: "Prefix for the output VCF. The extension `.vcf.gz` will be added."
+        dragen_mode: {
+            description: "Run HaplotypeCaller in DRAGEN-GATK mode (`--dragen-mode`)?",
+            help: "DRAGEN mode overwrites several arguments, including the calling confidence threshold (set to 3.0), so `stand_call_conf` is not passed. It does not change soft-clip handling: set `use_soft_clipped_bases = true` to match the DRAGEN-GATK recipe.",
+            external_help: "https://gatk.broadinstitute.org/hc/en-us/articles/360037225632-HaplotypeCaller#--dragen-mode",
+        }
         use_soft_clipped_bases: "Use soft clipped bases in variant calling. Default is to ignore soft clipped bases."
         stand_call_conf: {
-            description: "Minimum confidence threshold for calling variants",
+            description: "Minimum confidence threshold for calling variants. Not used when `dragen_mode` is true.",
             external_help: "https://gatk.broadinstitute.org/hc/en-us/articles/360037225632-HaplotypeCaller#--standard-min-confidence-threshold-for-calling",
         }
         memory_gb: "RAM to allocate for task, specified in GB"
@@ -379,11 +390,13 @@ task haplotype_caller {
         File fasta_index
         File dict
         #@ except: NamingConvention
-        File dbSNP_vcf
+        File? dbSNP_vcf
         #@ except: NamingConvention
-        File dbSNP_vcf_index
+        File? dbSNP_vcf_index
+        File? dragstr_params
         RefConfidence reference_confidence = RefConfidence.NONE
         String prefix = basename(bam, ".bam")
+        Boolean dragen_mode = false
         Boolean use_soft_clipped_bases = false
         Int stand_call_conf = 20
         Int memory_gb = 25
@@ -393,10 +406,9 @@ task haplotype_caller {
 
     Int disk_size_gb = ceil(size(bam, "GB") * 2) + 30 + ceil(size(fasta, "GB")) + modify_disk_size_gb
     Int java_heap_size = ceil(memory_gb * 0.9)
+    Int java_heap_initial = min(6, java_heap_size)
 
     String sample = basename(bam)
-    String snp_vcf = basename(dbSNP_vcf)
-    String snp_vcf_index = basename(dbSNP_vcf_index)
 
     command <<<
         set -euo pipefail
@@ -410,12 +422,17 @@ task haplotype_caller {
         ln -sf "~{bam}" "~{sample}"
         ln -sf "~{bam_index}" "~{sample}.bai"
 
-        ln -sf "~{dbSNP_vcf}" "~{snp_vcf}"
-        ln -sf "~{dbSNP_vcf_index}" "~{snp_vcf_index}"
+        if ~{defined(dbSNP_vcf)}; then
+            ln -sf "~{dbSNP_vcf}" "~{basename(select_first([dbSNP_vcf, "dbsnp.vcf.gz"]))}"
+            ln -sf "~{dbSNP_vcf_index}" "~{basename(select_first([
+                dbSNP_vcf_index,
+                "dbsnp.vcf.gz.tbi",
+            ]))}"
+        fi
 
         gatk \
             --java-options \
-                "-Xms6000m -Xmx~{java_heap_size}g -XX:GCTimeLimit=50 -XX:GCHeapFreeLimit=10" \
+                "-Xms~{java_heap_initial}g -Xmx~{java_heap_size}g -XX:GCTimeLimit=50 -XX:GCHeapFreeLimit=10" \
             HaplotypeCaller \
             -R "$ref_fasta.fa" \
             -I "~{sample}" \
@@ -425,8 +442,15 @@ task haplotype_caller {
                 then ""
                 else "--dont-use-soft-clipped-bases"  # cSpell:disable-line
 } \
-            --standard-min-confidence-threshold-for-calling ~{stand_call_conf} \
-            --dbsnp "~{snp_vcf}" \
+            ~{if dragen_mode
+                then "--dragen-mode true"
+                else "--standard-min-confidence-threshold-for-calling ~{stand_call_conf}"} \
+            ~{if defined(dragstr_params)
+                then "--dragstr-params-path '~{dragstr_params}'"
+                else ""} \
+            ~{if defined(dbSNP_vcf)
+                then "--dbsnp '~{basename(select_first([dbSNP_vcf, ""]))}'"
+                else ""} \
             --emit-ref-confidence "~{reference_confidence}"
 
         find . -maxdepth 1 -type l -delete
@@ -1150,6 +1174,94 @@ task compose_str_table {
     requirements {
         container: "quay.io/biocontainers/gatk4:4.6.2.0--py310hdfd78af_1"
         cpu: 1
+        memory: "~{memory_gb} GB"
+        disks: "~{disk_size_gb} GB"
+        maxRetries: 1
+    }
+}
+
+task calibrate_dragstr_model {
+    meta {
+        description: "Estimates the DRAGstr model parameters of a sample's alignments with GATK CalibrateDragstrModel"
+        help: "The parameters describe PCR stutter error rates at short tandem repeats in this BAM and are passed to HaplotypeCaller in DRAGEN mode (`haplotype_caller` with `dragen_mode` and `dragstr_params`). Run it once per BAM. When there are too few STR loci with enough coverage (e.g. a small test BAM), GATK writes its default parameters instead (`estimatedOrDefaults = defaults` in the output header)."
+        external_help: "https://gatk.broadinstitute.org/hc/en-us/articles/360057441571-CalibrateDragstrModel"
+        outputs: {
+            dragstr_params: "DRAGstr model parameters for the BAM, for HaplotypeCaller's `--dragstr-params-path`",
+        }
+    }
+
+    parameter_meta {
+        bam: "Input BAM format file. Must contain a single sample."
+        bam_index: "BAM index file corresponding to the input BAM"
+        fasta: "Reference genome in FASTA format. May be gzipped."
+        fasta_index: "FASTA index (.fai) for the uncompressed reference"
+        dict: "Sequence dictionary (.dict) for the reference"
+        str_table: "STR table for the same reference, from `compose_str_table`"
+        interval_list: {
+            description: "Optional interval list restricting the loci used for estimation. If not provided, the whole genome is used.",
+            help: "For exome data, pass the capture targets.",
+            external_help: "https://gatk.broadinstitute.org/hc/en-us/articles/360035531852-Intervals-and-interval-lists",
+        }
+        outfile_name: "Name of the output parameters file"
+        memory_gb: "RAM to allocate for the task, in GB"
+        modify_disk_size_gb: "Add to or subtract from dynamic disk space allocation. Default disk size is determined by the size of the inputs. Specified in GB."
+        ncpu: {
+            description: "Number of cores to allocate for the task",
+            help: "Passed as `--threads`. More than 1 runs data collection and estimation in parallel.",
+        }
+    }
+
+    input {
+        File bam
+        File bam_index
+        File fasta
+        File fasta_index
+        File dict
+        File str_table
+        File? interval_list
+        String outfile_name = basename(bam, ".bam") + ".dragstr_params.txt"
+        Int memory_gb = 16
+        Int modify_disk_size_gb = 0
+        Int ncpu = 4
+    }
+
+    Int disk_size_gb = ceil(size(bam, "GB")) + ceil(size(fasta, "GB") * 4) + 10 + modify_disk_size_gb
+    Int java_heap_size = ceil(memory_gb * 0.9)
+
+    String sample = basename(bam)
+
+    command <<<
+        set -euo pipefail
+
+        ref_fasta=~{sub(basename(fasta, ".gz"), ".(fasta|fa|fna)?$", "")}
+        gunzip -c "~{fasta}" > "$ref_fasta.fa" \
+            || ln -sf "~{fasta}" "$ref_fasta.fa"
+        ln -sf "~{fasta_index}" "$ref_fasta.fa.fai"
+        ln -sf "~{dict}" "$ref_fasta.dict"
+
+        ln -sf "~{bam}" "~{sample}"
+        ln -sf "~{bam_index}" "~{sample}.bai"
+
+        gatk \
+            --java-options "-Xmx~{java_heap_size}g" \
+            CalibrateDragstrModel \
+            -R "$ref_fasta.fa" \
+            -I "~{sample}" \
+            -str "~{str_table}" \
+            ~{if defined(interval_list) then "-L '~{interval_list}'" else ""} \
+            --threads ~{ncpu} \
+            -O "~{outfile_name}"
+
+        rm -f "$ref_fasta.fa" "$ref_fasta.fa.fai" "$ref_fasta.dict" "~{sample}" "~{sample}.bai"
+    >>>
+
+    output {
+        File dragstr_params = outfile_name
+    }
+
+    requirements {
+        container: "quay.io/biocontainers/gatk4:4.6.2.0--py310hdfd78af_1"
+        cpu: ncpu
         memory: "~{memory_gb} GB"
         disks: "~{disk_size_gb} GB"
         maxRetries: 1

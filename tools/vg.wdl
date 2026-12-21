@@ -53,6 +53,7 @@ enum AutoindexWorkflow[String] {
 task giraffe {
     meta {
         description: "Align DNA sequences against a variation graph using vg giraffe"
+        help: "For SAM, BAM or CRAM output from a graph with more than one reference assembly (e.g. the HPRC graphs, which carry GRCh38 and CHM13), pass `ref_paths` or `ref_name`; otherwise each read is written against whichever reference path it lands on. @SQ names keep the graph's PanSN form (e.g. `GRCh38#0#chr1`)."
         outputs: {
             alignments: "The output alignment file in GAM format",
         }
@@ -67,11 +68,20 @@ task giraffe {
         read_two_fastq_gz: "Input gzipped FASTQ read two file to align with vg giraffe"
         haplotype: "The haplotype information file"
         kff: "The KFF file containing kmer counts"
+        ref_paths: {
+            description: "Optional ordered list of graph paths (one per line, or an HTSlib .dict) to write SAM/BAM/CRAM alignments against",
+            help: "Sets the @SQ lines and their order. Names must be paths in the graph, e.g. `GRCh38#0#chr1`. Order them as in the linear reference so coordinate-sorted output matches it.",
+        }
         sample_name: "The sample name to include"
         read_group: "The read group"
+        ref_name: "Optional name of the reference assembly in the graph (e.g. `GRCh38`) to write SAM/BAM/CRAM alignments against"
         preset: "vg giraffe preset for alignment"
         output_format: "The output format for alignments"
         output_name: "The name of the output alignment file"
+        memory_gb: {
+            description: "RAM to allocate for the task, in GB",
+            help: "Mostly the graph indexes. The HPRC v2.1 GRCh38 d46 graph peaked at 73 GB with 16 threads.",
+        }
         ncpu: "Number of threads to use for alignment"
         modify_disk_size_gb: "Additional disk space to allocate (in GB)"
     }
@@ -85,11 +95,14 @@ task giraffe {
         File? read_two_fastq_gz
         File? haplotype
         File? kff
+        File? ref_paths
         String? sample_name
         String? read_group
+        String? ref_name
         GiraffePreset preset = GiraffePreset.default
         OutputFormat output_format = OutputFormat.BAM
         String output_name = "aligned.bam"
+        Int memory_gb = 80
         Int ncpu = 4
         Int modify_disk_size_gb = 0
     }
@@ -114,6 +127,8 @@ task giraffe {
             ~{if defined(read_group) then "--read-group \"~{read_group}\"" else ""} \
             ~{if defined(haplotype) then "--haplotype-name \"~{haplotype}\"" else ""} \
             ~{if defined(kff) then "--kff-name \"~{kff}\"" else ""} \
+            ~{if defined(ref_paths) then "--ref-paths \"~{ref_paths}\"" else ""} \
+            ~{if defined(ref_name) then "--ref-name \"~{ref_name}\"" else ""} \
             --parameter-preset "~{value(preset)}" \
             > "~{output_name}"
     >>>
@@ -125,7 +140,7 @@ task giraffe {
     requirements {
         container: "quay.io/biocontainers/vg:1.70.0--h9ee0642_0"
         cpu: ncpu
-        memory: "60 GB"
+        memory: "~{memory_gb} GB"
         disks: "~{disk_size_gb} GB"
     }
 }
