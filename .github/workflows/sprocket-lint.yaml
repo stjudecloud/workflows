@@ -28,7 +28,6 @@ jobs:
       uses: stjude-rust-labs/sprocket-action@main
       with:
         lint: true
-        ignore-patterns: methylation
     - name: Run 'sprocket format' (latest release)
       id: format
       continue-on-error: true
@@ -51,9 +50,6 @@ jobs:
         chmod +x "$sprocket"
         version=$("$sprocket" --version)
         echo "Using $version"
-        # The lint action above already added this, but keep the retry
-        # self-contained in case that step failed before writing it.
-        grep -qx methylation .sprocketignore 2>/dev/null || echo methylation >> .sprocketignore
         # Shows as an annotation on the run (plain text) and in the job summary
         # at the top of the run page (markdown).
         # Also records the check for `sprocket-main-report.yaml`, which posts

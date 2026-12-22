@@ -35,8 +35,6 @@ jobs:
         sprocket="$RUNNER_TEMP/sprocket-main/sprocket"
         chmod +x "$sprocket"
         "$sprocket" --version
-        # Same exclusion as `sprocket-lint.yaml`.
-        echo methylation >> .sprocketignore
         status=0
         "$sprocket" -v check --lint || status=1
         "$sprocket" -v format check || status=1
