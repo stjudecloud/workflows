@@ -5,6 +5,11 @@ on:
     branches:
       - main
 
+# Queue deploys instead of overlapping them; never cancel one halfway.
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
 jobs:
   gh-pages:
     runs-on: ubuntu-latest

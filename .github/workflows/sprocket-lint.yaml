@@ -1,18 +1,93 @@
 name: Workflows Sprocket Lint
 
+# Lint and format are checked with the latest Sprocket release. Whichever
+# fails is retried with Sprocket `main`, and the job passes if either version
+# passes. See `sprocket-test.yaml` for why.
+
 on: [push]
 
+# Cancel a run superseded by a newer push to the same branch or PR. Runs on
+# `main` always finish, so every commit there gets a full result.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
+  build-sprocket-main:
+    uses: ./.github/workflows/sprocket-build-main.yaml
   sprocket_lint:
+    needs: build-sprocket-main
+    # Still lint when the Sprocket `main` build fails; it is only a fallback.
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v4
-    - name: Run 'sprocket lint'
+    - uses: actions/checkout@v7
+    - name: Run 'sprocket lint' (latest release)
+      id: lint
+      continue-on-error: true
       uses: stjude-rust-labs/sprocket-action@main
       with:
         lint: true
-        ignore-patterns: methylation
-    - name: Run 'sprocket format'
+    - name: Run 'sprocket format' (latest release)
+      id: format
+      continue-on-error: true
       uses: stjude-rust-labs/sprocket-action@main
       with:
         action: format
+    - name: Download Sprocket main
+      if: ${{ steps.lint.outcome == 'failure' || steps.format.outcome == 'failure' }}
+      uses: actions/download-artifact@v8
+      with:
+        name: sprocket-main
+        path: ${{ runner.temp }}/sprocket-main
+    - name: Retry failed checks with Sprocket main
+      if: ${{ steps.lint.outcome == 'failure' || steps.format.outcome == 'failure' }}
+      env:
+        LINT_OUTCOME: ${{ steps.lint.outcome }}
+        FORMAT_OUTCOME: ${{ steps.format.outcome }}
+      run: |
+        sprocket="$RUNNER_TEMP/sprocket-main/sprocket"
+        chmod +x "$sprocket"
+        version=$("$sprocket" --version)
+        echo "Using $version"
+        # Shows as an annotation on the run (plain text) and in the job summary
+        # at the top of the run page (markdown).
+        # Also records the check for `sprocket-main-report.yaml`, which posts
+        # the PR comment and the neutral status check.
+        mkdir -p "$RUNNER_TEMP/fallback"
+        warn() {
+          echo "::warning title=Passed only with Sprocket main::'$1' fails with the latest Sprocket release but passes with $version."
+          {
+            echo "### :warning: Passed only with Sprocket main"
+            echo "\`$1\` fails with the latest Sprocket release but passes with \`$version\`."
+          } >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\t%s\n' "$1" "$version" >> "$RUNNER_TEMP/fallback/lint.tsv"
+        }
+        if [ "$LINT_OUTCOME" = "failure" ]; then
+          "$sprocket" -v check --lint
+          warn "sprocket check --lint"
+        fi
+        if [ "$FORMAT_OUTCOME" = "failure" ]; then
+          "$sprocket" -v format check
+          warn "sprocket format check"
+        fi
+    - name: Record Sprocket main fallback
+      if: ${{ steps.lint.outcome == 'failure' || steps.format.outcome == 'failure' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: sprocket-main-fallback-lint
+        path: ${{ runner.temp }}/fallback/lint.tsv
+        retention-days: 1
+  report-sprocket-main-fallback:
+    uses: ./.github/workflows/sprocket-main-report.yaml
+    needs: sprocket_lint
+    if: ${{ !cancelled() && needs.sprocket_lint.result != 'skipped' }}
+    permissions:
+      actions: read
+      checks: write
+      contents: read
+      pull-requests: write
+    with:
+      source: lint
+      name: Lint and format
+      item-label: Check

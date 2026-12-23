@@ -1,0 +1,39 @@
+name: Build Sprocket main
+
+# Builds Sprocket from its `main` branch and uploads the binary as the
+# `sprocket-main` artifact, so later jobs in the same run can use it without
+# rebuilding. `setup-sprocket` caches the build by commit, so this only
+# compiles when Sprocket's `main` has moved.
+
+on:
+  workflow_call:
+    outputs:
+      version:
+        description: "`sprocket --version` of the build"
+        value: ${{ jobs.build.outputs.version }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.binary.outputs.version }}
+    steps:
+      # GitHub's runners include rustup. Updating stable keeps up with
+      # Sprocket's minimum Rust version, the same way Sprocket's own CI does.
+      - name: Update Rust toolchain
+        run: rustup update stable && rustup default stable
+      - uses: stjude-rust-labs/setup-sprocket@v1
+        with:
+          branch: main
+          github-token: ${{ github.token }}
+      - id: binary
+        name: Stage binary
+        run: |
+          mkdir -p "$RUNNER_TEMP/sprocket-main"
+          cp "$(command -v sprocket)" "$RUNNER_TEMP/sprocket-main/sprocket"
+          echo "version=$(sprocket --version)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sprocket-main
+          path: ${{ runner.temp }}/sprocket-main/sprocket
+          retention-days: 1

@@ -2,21 +2,27 @@ name: Python CI
 
 on: [push]
 
+# Cancel a run superseded by a newer push to the same branch or PR. Runs on
+# `main` always finish, so every commit there gets a full result.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
     python-format:
         runs-on: ubuntu-latest
         steps:
-        - uses: actions/checkout@v4
+        - uses: actions/checkout@v7
         - name: Python ruff format
-          uses: astral-sh/ruff-action@v3
+          uses: astral-sh/ruff-action@v4.1.0
           with:
             args: "format --check --diff"
             src: "scripts/"
     python-lint:
         runs-on: ubuntu-latest
         steps:
-        - uses: actions/checkout@v4
+        - uses: actions/checkout@v7
         - name: Python ruff check
-          uses: astral-sh/ruff-action@v3
+          uses: astral-sh/ruff-action@v4.1.0
           with:
             src: "scripts/"

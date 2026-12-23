@@ -1,7 +1,18 @@
 name: Sprocket Test
 
+# Each WDL file is tested with the latest Sprocket release. If that fails, it
+# is retried with Sprocket `main` (the `sprocket-main` artifact from
+# `sprocket-build-main.yaml`, which the caller must run first), and the job
+# passes if either does. This keeps CI green across a Sprocket bug that is
+# fixed on `main` but not yet released, or a new rule that is not yet released.
+
 on:
   workflow_call:
+    inputs:
+      main-only:
+        description: "Test only with Sprocket `main`, not the latest release"
+        type: boolean
+        default: false
 
 jobs:
   list-files:
@@ -19,16 +30,71 @@ jobs:
       matrix:
         file: ${{ fromJson(needs.list-files.outputs.files) }}
       fail-fast: false
+    env:
+      WDL_FILE: ${{ matrix.file }}
+      TEST_ARGS: --clean-all --exclude-tag slow --exclude-tag high_mem --exclude-tag gpu
     steps:
     - uses: actions/checkout@v7
       with:
         lfs: true
     - uses: stjude-rust-labs/setup-sprocket@v1
+      if: ${{ !inputs.main-only }}
       with:
         github-token: ${{ github.token }}
     - name: Update containers
       run: |
         ./developer_scripts/update_container_tags.sh ${GITHUB_REF##*/}
-    - name: Run sprocket test
+    # The result is recorded in an output rather than failing the step with
+    # `continue-on-error`, which would add a "Process completed with exit code
+    # 1" failure annotation to a job that passes.
+    - name: Run sprocket test (latest release)
+      id: release
+      if: ${{ !inputs.main-only }}
       run: |
-        sprocket test --clean-all --exclude-tag slow --exclude-tag high_mem --exclude-tag gpu ${{ matrix.file }}
+        read -ra args <<< "$TEST_ARGS"
+        if sprocket test "${args[@]}" "$WDL_FILE"; then
+          echo "passed=true" >> "$GITHUB_OUTPUT"
+        else
+          echo "passed=false" >> "$GITHUB_OUTPUT"
+          echo "Failed with the latest Sprocket release; retrying with Sprocket main."
+        fi
+    - name: Download Sprocket main
+      if: ${{ inputs.main-only || steps.release.outputs.passed == 'false' }}
+      uses: actions/download-artifact@v8
+      with:
+        name: sprocket-main
+        path: ${{ runner.temp }}/sprocket-main
+    - name: Run sprocket test (Sprocket main)
+      if: ${{ inputs.main-only || steps.release.outputs.passed == 'false' }}
+      env:
+        RELEASE_PASSED: ${{ steps.release.outputs.passed }}
+      run: |
+        sprocket="$RUNNER_TEMP/sprocket-main/sprocket"
+        chmod +x "$sprocket"
+        version=$("$sprocket" --version)
+        echo "Using $version"
+        read -ra args <<< "$TEST_ARGS"
+        "$sprocket" test "${args[@]}" "$WDL_FILE"
+        if [ "$RELEASE_PASSED" = "false" ]; then
+          # Annotation paths are relative to the repository root, without `./`.
+          # The annotation has no line number, so it is listed in the Checks
+          # tab with the file's path but is not shown in "Files changed".
+          file="${WDL_FILE#./}"
+          # Annotations are plain text; the job summary is markdown.
+          echo "::warning file=$file,title=Passed only with Sprocket main::$file fails with the latest Sprocket release but passes with $version."
+          {
+            echo "### :warning: Passed only with Sprocket main"
+            echo "\`$file\` fails with the latest Sprocket release but passes with \`$version\`. See the \`Run sprocket test (latest release)\` step for the release failure."
+          } >> "$GITHUB_STEP_SUMMARY"
+          # Picked up by `sprocket-main-report.yaml` for the PR comment and the
+          # neutral status check.
+          mkdir -p "$RUNNER_TEMP/fallback"
+          printf '%s\t%s\n' "$file" "$version" > "$RUNNER_TEMP/fallback/tests-${{ strategy.job-index }}.tsv"
+        fi
+    - name: Record Sprocket main fallback
+      if: ${{ steps.release.outputs.passed == 'false' }}
+      uses: actions/upload-artifact@v7
+      with:
+        name: sprocket-main-fallback-tests-${{ strategy.job-index }}
+        path: ${{ runner.temp }}/fallback/tests-${{ strategy.job-index }}.tsv
+        retention-days: 1

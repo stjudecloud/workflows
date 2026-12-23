@@ -3,10 +3,37 @@ name: Build and Test
 on:
     push:
 
+# Cancel a run superseded by a newer push to the same branch or PR. Runs on
+# `main` always finish, so every commit there gets a full result.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
     call-build:
         uses: ./.github/workflows/docker-build.yaml
         secrets: inherit
+    call-build-sprocket-main:
+        uses: ./.github/workflows/sprocket-build-main.yaml
     call-test:
         uses: ./.github/workflows/sprocket-test.yaml
-        needs: call-build
+        needs: [call-build, call-build-sprocket-main]
+        # Still test when the Sprocket `main` build fails: tests only need it
+        # as a fallback when the latest release fails.
+        if: ${{ !cancelled() && needs.call-build.result == 'success' }}
+    report-sprocket-main-fallback:
+        uses: ./.github/workflows/sprocket-main-report.yaml
+        needs: call-test
+        # Also runs after failed tests, to report the files that did need
+        # Sprocket `main`. Skipped when the tests didn't run, so a stale
+        # comment isn't deleted without a real result.
+        if: ${{ !cancelled() && needs.call-test.result != 'skipped' }}
+        permissions:
+            actions: read
+            checks: write
+            contents: read
+            pull-requests: write
+        with:
+            source: tests
+            name: WDL tests
+            item-label: WDL file
