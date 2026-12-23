@@ -172,9 +172,14 @@ task index {
     command <<<
         set -euo pipefail
 
-        ref_fasta=~{basename(reference_fasta, ".gz")}
-        gunzip -c "~{reference_fasta}" > "$ref_fasta" \
-            || ln -sf "~{reference_fasta}" "$ref_fasta"
+        # The FASTA goes in its own folder so the output glob can't pick it up
+        mkdir fasta
+        ref_fasta="fasta/~{basename(reference_fasta, ".gz")}"
+        if [[ "~{reference_fasta}" == *.gz ]]; then
+            gunzip -c "~{reference_fasta}" > "$ref_fasta"
+        else
+            ln -sf "~{reference_fasta}" "$ref_fasta"
+        fi
 
         vg autoindex \
             --workflow "~{value(autoindex_workflow)}" \
@@ -185,6 +190,8 @@ task index {
             -t ~{ncpu} \
             --gff-feature "~{gff_feature}" \
             --gff-tx-tag "~{gff_id_tag}"
+
+        rm -r fasta
     >>>
 
     output {

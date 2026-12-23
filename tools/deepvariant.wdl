@@ -80,17 +80,23 @@ task deepsomatic {
     Int disk_size_gb = ceil(size(reference_fasta, "GB") * 2) + ceil(size(tumor_bam, "GB")
         * 2) + ceil(size(normal_bam, "GB") * 2) + 50 + modify_disk_size_gb
 
-    String tumor = basename(tumor_bam)
-    String normal = basename(normal_bam)
+    # Tumor and normal are linked into separate folders so BAMs with the same
+    # file name can't overwrite each other.
+    String tumor = "tumor/" + basename(tumor_bam)
+    String normal = "normal/" + basename(normal_bam)
 
     command <<<
         set -euo pipefail
 
         ref_fasta=~{basename(reference_fasta, ".gz")}
-        gunzip -c "~{reference_fasta}" > "$ref_fasta" \
-            || ln -sf "~{reference_fasta}" "$ref_fasta"
+        if [[ "~{reference_fasta}" == *.gz ]]; then
+            gunzip -c "~{reference_fasta}" > "$ref_fasta"
+        else
+            ln -sf "~{reference_fasta}" "$ref_fasta"
+        fi
         ln -sf "~{reference_fasta_index}" "$ref_fasta.fai"
 
+        mkdir tumor normal
         ln -s "~{tumor_bam}" "~{tumor}"
         ln -s "~{tumor_bam_index}" "~{tumor}.bai"
         ln -s "~{normal_bam}" "~{normal}"
@@ -112,9 +118,7 @@ task deepsomatic {
             ~{if vcf_stats_report then "--vcf_stats_report" else ""}
 
 
-        rm -rf "$ref_fasta" "$ref_fasta.fai" "~{tumor}" "~{tumor}.bai" "~{normal}" "~{
-            normal
-        }.bai"
+        rm -rf "$ref_fasta" "$ref_fasta.fai" tumor normal
     >>>
 
     output {
@@ -193,8 +197,11 @@ task deepvariant {
         set -euo pipefail
 
         ref_fasta=~{basename(reference_fasta, ".gz")}
-        gunzip -c "~{reference_fasta}" > "$ref_fasta" \
-            || ln -sf "~{reference_fasta}" "$ref_fasta"
+        if [[ "~{reference_fasta}" == *.gz ]]; then
+            gunzip -c "~{reference_fasta}" > "$ref_fasta"
+        else
+            ln -sf "~{reference_fasta}" "$ref_fasta"
+        fi
         ln -sf "~{reference_fasta_index}" "$ref_fasta.fai"
 
         ln -s "~{bam}" "~{filename}"
@@ -223,8 +230,8 @@ task deepvariant {
         File vcf_output_index = "~{output_prefix}.vcf.gz.tbi"
         File gvcf_output = "~{output_prefix}.g.vcf.gz"
         File gvcf_output_index = "~{output_prefix}.g.vcf.gz.tbi"
-        File? runtime_html = "logs/runtime_by_region_vis.html"
-        File? vcf_stats = "logs/vcf_stats_report.html"
+        File? runtime_html = "logs/make_examples_runtime_by_region_report.html"
+        File? vcf_stats = "~{output_prefix}.visual_report.html"
     }
 
     requirements {

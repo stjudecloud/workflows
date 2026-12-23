@@ -35,6 +35,11 @@ markdup:
       remove_duplicates:
         - true
         - false
+    # sambamba logs to STDERR; the log used to capture an empty STDOUT.
+    assertions:
+      custom:
+        file_contains.sh: [ "$OUTPUTS", "markdup_log", "sambamba" ]
+
 flagstat:
   - name: works
     inputs:

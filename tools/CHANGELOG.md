@@ -11,9 +11,46 @@ The format is based on [Keep a Changelog](http://keepachangelog.com/).
 - `gatk.split_n_cigar_reads` uses the correct FASTA path [#349](https://github.com/stjudecloud/workflows/pull/349)
 - `gatk.base_recalibrator` allows non-gzipped dbSNP VCFs and documents the requirement `known_indels_sites_vcfs` must be Gzipped [#349](https://github.com/stjudecloud/workflows/pull/349)
 - `picard.create_sequence_dictionary` uses the correct output [#349](https://github.com/stjudecloud/workflows/pull/349)
+- `gatk4.base_recalibrator` now also keeps the real index extension for the known-indels VCFs, so `known_indels_sites_vcfs` no longer have to be gzipped [#347](https://github.com/stjudecloud/workflows/issues/347)
+- `gatk4.apply_vqsr` now links the recalibration file's and the input VCF's indexes with their real extensions instead of `.tbi`
+- VCF indexes keep their real extension (`.tbi`, `.csi` or `.idx`) and are linked next to their VCF in `gatk4` `haplotype_caller`, `variant_filtration`, `variant_recalibrator`, `calculate_genotype_posteriors` and `genotype_gvcfs`, and in `mutect2` `mutect2`, `filter_mutect` and `get_pileup_summaries`
+- `gatk4.calculate_genotype_posteriors` keeps the supporting VCF's real name, so a plain `.vcf` works
+- `picard.merge_vcfs` and `gatk4.merge_vcfs` link each input into its own folder (inputs with the same file name no longer fail with "File exists"), keep each index's real extension, check that the VCF and index counts match, and name the output index `.idx` for uncompressed output
+- Somatic callers (`mutect2.mutect2`, `manta.manta_somatic`, `strelka.somatic`, `deepvariant.deepsomatic`, `clair.clair_s`) link tumor and normal BAMs into separate folders, so BAMs with the same file name no longer overwrite each other
+- `mutect2.mutect2` links the germline resource and panel of normals whenever they are given, instead of only when their index is also given
+- `picard.validate_bam` now fails on warnings when `deny_warnings` is true and `deny_errors` is false (shell operator precedence let them pass)
+- `picard.clean_sam` and `picard.mark_duplicates` no longer fail on non-coordinate-sorted input, for which Picard writes no index
+- `md5sum.compute_checksum` records only the file name, so `md5sum -c` works outside the container
+- `samtools.bam_to_fastq` waits for `samtools collate`/`view` and fails if it did, instead of possibly writing truncated FASTQs
+- `bwa.bwa_aln_pe` writes each `bwa aln` result to a file and checks both succeeded; process substitution hid failures
+- `samtools` `collate`, `bam_to_fastq` and `position_sorted_fixmate`, and `sambamba` `sort` and `markdup`, write temporary files to the task's working directory instead of the container's `/tmp`
+- `sambamba.markdup` log now captures sambamba's output (it logs to STDERR; the log was empty)
+- `deepvariant.deepvariant` report outputs (`runtime_html`, `vcf_stats`) now point at the files DeepVariant writes
+- `gatk4.mark_duplicates_spark` with `create_bam = false` writes and deletes a throwaway BAM instead of writing to `/dev/null`, which failed without root
+- `mako.sort` only writes an index for coordinate-sorted output
+- `util.add_to_bam_header` expands `\t` escapes, so SAM records from `read_group_to_string` with `format_as_sam_record` produce a valid header
+- `util.split_string` matches the delimiter literally and no longer breaks on single quotes in the input
+- `vg.index` no longer picks up the reference FASTA in its output when the FASTA name starts with `db_prefix`
+- `qualimap.rnaseq` no longer passes empty arguments when `name_sorted` or `paired_end` is false
+- A gzip failure while decompressing a reference FASTA, GTF or transcript FASTA now fails the task, instead of silently linking the compressed file (all tools that decompress these inputs)
+- FASTA names that don't end in `.fa` or `.fasta` are no longer clipped by one character in `gatk4` and `mutect2`
+- Disk for `bwa.build_bwa_db` and `bwamem2.index` is sized from the uncompressed genome; `bwamem2.index` ran out of disk for human references
+- Memory for `arriba.arriba` accounts for the reference assembly
+
+### Changed
+
+- `mutect2.mutect2`: `normal_sample_name` and `tumor_sample_name` are now optional. If `normal_sample_name` is not given, it is read from the normal BAM; the old default (the BAM's file name) only worked when it matched the `SM` tag.
+- `gatk4.genotype_gvcfs` output is now named `<prefix>.vcf.gz` (it was `<prefix>.g.vcf.gz`, but it is a genotyped VCF, not a gVCF)
+- `picard.clean_sam`: `cleaned_bam_index` is now optional
+
+### Deprecated
+
+- `util.split_string` is deprecated in favor of the WDL 1.3 standard library function `split()`. Note that `split()` treats the delimiter as a regular expression.
 
 ### Security
 
+- `mutect2.mutect2` sample names are no longer interpolated into the `command` section, preventing shell injection via crafted sample names (for example, `SM` values read from BAM headers)
+- `util.split_string` no longer interpolates its inputs into the `command` section
 - Read group strings are no longer interpolated into the `command` sections of `bwa.bwa_aln`, `bwa.bwa_aln_pe`, `bwa.bwa_mem`, `samtools.addreplacerg`, `star.alignment`, `util.add_to_bam_header`, and `util.check_fastq_and_rg_concordance`, preventing shell injection via crafted read group values
 - The output file name and FASTQ paths are no longer interpolated into the `command` section of `util.concatenate_fastqs`, preventing shell injection via crafted file names
 

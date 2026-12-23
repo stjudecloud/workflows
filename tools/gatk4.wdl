@@ -126,9 +126,12 @@ task split_n_cigar_reads {
         ln -sf "~{bam}" "$bam_name"
         ln -sf "~{bam_index}" "$bam_name.bai"
 
-        ref_fasta=~{sub(basename(fasta, ".gz"), ".(fasta|fa)?$", "")}
-        gunzip -c "~{fasta}" > "$ref_fasta.fa" \
-            || ln -sf "~{fasta}" "$ref_fasta.fa"
+        ref_fasta=~{sub(basename(fasta, ".gz"), "\\.(fasta|fa)$", "")}
+        if [[ "~{fasta}" == *.gz ]]; then
+            gunzip -c "~{fasta}" > "$ref_fasta.fa"
+        else
+            ln -sf "~{fasta}" "$ref_fasta.fa"
+        fi
         ln -sf "~{fasta_index}" "$ref_fasta.fa.fai"
         ln -sf "~{dict}" "$ref_fasta.dict"
 
@@ -177,8 +180,8 @@ task base_recalibrator {
         dict: "Dictionary file for FASTA format genome"
         dbSNP_vcf: "dbSNP VCF file"
         dbSNP_vcf_index: "dbSNP VCF index file"
-        known_indels_sites_vcfs: "List of Gzipped VCF files containing known indels"
-        known_indels_sites_indices: "List of VCF TBI index files corresponding to the Gzipped VCF files in `known_indels_sites_vcfs`"
+        known_indels_sites_vcfs: "List of VCF files containing known indels"
+        known_indels_sites_indices: "List of VCF index files corresponding to the VCF files in `known_indels_sites_vcfs`"
         outfile_name: "Name for the output recalibration report."
         use_original_quality_scores: "Use original quality scores from the input BAM. Default is to use recalibrated quality scores."
         memory_gb: "RAM to allocate for task, specified in GB"
@@ -215,9 +218,12 @@ task base_recalibrator {
         ln -sf "~{bam}" "$bam_name"
         ln -sf "~{bam_index}" "$bam_name.bai"
 
-        ref_fasta=~{sub(basename(fasta, ".gz"), ".(fasta|fa)?$", "")}
-        gunzip -c "~{fasta}" > "$ref_fasta.fa" \
-            || ln -sf "~{fasta}" "$ref_fasta.fa"
+        ref_fasta=~{sub(basename(fasta, ".gz"), "\\.(fasta|fa)$", "")}
+        if [[ "~{fasta}" == *.gz ]]; then
+            gunzip -c "~{fasta}" > "$ref_fasta.fa"
+        else
+            ln -sf "~{fasta}" "$ref_fasta.fa"
+        fi
         ln -sf "~{fasta_index}" "$ref_fasta.fa.fai"
         ln -sf "~{dict}" "$ref_fasta.dict"
 
@@ -228,7 +234,7 @@ task base_recalibrator {
         while read -r vcf <&3 && read -r index <&4; do
             basename="$(basename "$vcf")"
             ln -s "$vcf" "$basename"
-            ln -s "$index" "$basename".tbi
+            ln -s "$index" "$basename.${index##*.}"
             basenames+=( "--known-sites $basename" )
         done 3< "~{write_lines(known_indels_sites_vcfs)}" 4< "~{write_lines(
             known_indels_sites_indices
@@ -397,14 +403,16 @@ task haplotype_caller {
 
     String sample = basename(bam)
     String snp_vcf = basename(dbSNP_vcf)
-    String snp_vcf_index = basename(dbSNP_vcf_index)
 
     command <<<
         set -euo pipefail
 
-        ref_fasta=~{sub(basename(fasta, ".gz"), ".(fasta|fa)?$", "")}
-        gunzip -c "~{fasta}" > "$ref_fasta.fa" \
-            || ln -sf "~{fasta}" "$ref_fasta.fa"
+        ref_fasta=~{sub(basename(fasta, ".gz"), "\\.(fasta|fa)$", "")}
+        if [[ "~{fasta}" == *.gz ]]; then
+            gunzip -c "~{fasta}" > "$ref_fasta.fa"
+        else
+            ln -sf "~{fasta}" "$ref_fasta.fa"
+        fi
         ln -sf "~{fasta_index}" "$ref_fasta.fa.fai"
         ln -sf "~{dict}" "$ref_fasta.dict"
 
@@ -412,7 +420,8 @@ task haplotype_caller {
         ln -sf "~{bam_index}" "~{sample}.bai"
 
         ln -sf "~{dbSNP_vcf}" "~{snp_vcf}"
-        ln -sf "~{dbSNP_vcf_index}" "~{snp_vcf_index}"
+        dbsnp_index="~{dbSNP_vcf_index}"
+        ln -sf "$dbsnp_index" "~{snp_vcf}.${dbsnp_index##*.}"
 
         gatk \
             --java-options \
@@ -500,11 +509,16 @@ task variant_filtration {
 
         vcf_name=~{basename(vcf)}
         ln -sf "~{vcf}" "$vcf_name"
-        ln -sf "~{vcf_index}" "$vcf_name.tbi"
+        vcf_index="~{vcf_index}"
+        vcf_index_name="$vcf_name.${vcf_index##*.}"
+        ln -sf "$vcf_index" "$vcf_index_name"
 
-        ref_fasta=~{sub(basename(fasta, ".gz"), ".(fasta|fa)?$", "")}
-        gunzip -c "~{fasta}" > "$ref_fasta.fa" \
-            || ln -sf "~{fasta}" "$ref_fasta.fa"
+        ref_fasta=~{sub(basename(fasta, ".gz"), "\\.(fasta|fa)$", "")}
+        if [[ "~{fasta}" == *.gz ]]; then
+            gunzip -c "~{fasta}" > "$ref_fasta.fa"
+        else
+            ln -sf "~{fasta}" "$ref_fasta.fa"
+        fi
         ln -sf "~{fasta_index}" "$ref_fasta.fa.fai"
         ln -sf "~{dict}" "$ref_fasta.dict"
 
@@ -517,7 +531,7 @@ task variant_filtration {
             ~{sep(" ", prefix("--filter-expression ", squote(filter_expressions)))} \
             -O "~{prefix}.filtered.vcf.gz"
 
-        rm "$vcf_name" "$vcf_name.tbi" "$ref_fasta.fa" "$ref_fasta.fa.fai" "$ref_fasta.dict"
+        rm "$vcf_name" "$vcf_index_name" "$ref_fasta.fa" "$ref_fasta.fa.fai" "$ref_fasta.dict"
     >>>
 
     output {
@@ -610,9 +624,9 @@ task mark_duplicates_spark {
 
     Float bam_size = size(bam, "GB")
     Int memory_gb = min(ceil(bam_size + 15), 50) + modify_memory_gb
-    Int disk_size_gb = (if create_bam
-        then ceil((bam_size * 2) + 10)
-        else ceil(bam_size + 10)) + modify_disk_size_gb
+    # MarkDuplicatesSpark always writes a BAM, even when it is thrown away
+    String output_bam = if create_bam then prefix + ".bam" else prefix + ".discarded.bam"
+    Int disk_size_gb = ceil((bam_size * 2) + 10) + modify_disk_size_gb
 
     Int java_heap_size = ceil(memory_gb * 0.9)
 
@@ -624,7 +638,7 @@ task mark_duplicates_spark {
             --java-options "-Xmx~{java_heap_size}g -XX:-UseContainerSupport" \
             -I "~{bam}" \
             -M "~{prefix}.metrics.txt" \
-            -O "~{if create_bam then prefix + ".bam" else "/dev/null"}" \
+            -O "~{output_bam}" \
             --create-output-bam-index ~{create_bam} \
             --read-validation-stringency "~{validation_stringency}" \
             --duplicate-scoring-strategy "~{duplicate_scoring_strategy}" \
@@ -634,6 +648,12 @@ task mark_duplicates_spark {
             --duplicate-tagging-policy "~{tagging_policy}" \
             --optical-duplicate-pixel-distance ~{optical_distance} \
             --spark-master local[~{ncpu}]
+
+        # Spark writes the BAM via a `<output>.parts` folder, so it can't use
+        # /dev/null (that fails without root). Write a file and delete it.
+        if ! ~{create_bam}; then
+            rm -rf "~{output_bam}" "~{output_bam}.parts"
+        fi
     >>>
 
     output {
@@ -703,17 +723,22 @@ task apply_vqsr {
     command <<<
         set -euo pipefail
 
-        ref_fasta=~{sub(basename(reference_fasta, ".gz"), ".(fasta|fa)?$", "")}
-        gunzip -c "~{reference_fasta}" > "$ref_fasta.fa" \
-            || ln -sf "~{reference_fasta}" "$ref_fasta.fa"
+        ref_fasta=~{sub(basename(reference_fasta, ".gz"), "\\.(fasta|fa)$", "")}
+        if [[ "~{reference_fasta}" == *.gz ]]; then
+            gunzip -c "~{reference_fasta}" > "$ref_fasta.fa"
+        else
+            ln -sf "~{reference_fasta}" "$ref_fasta.fa"
+        fi
         ln -sf "~{reference_fasta_index}" "$ref_fasta.fa.fai"
         ln -sf "~{reference_dict}" "$ref_fasta.dict"
 
         ln -sf "~{vcf}" "~{basename(vcf)}"
-        ln -sf "~{vcf_index}" "~{basename(vcf)}".tbi
+        vcf_index="~{vcf_index}"
+        ln -sf "$vcf_index" "~{basename(vcf)}.${vcf_index##*.}"
 
         ln -sf "~{recal_file}" "~{basename(recal_file)}"
-        ln -sf "~{recal_file_index}" "~{basename(recal_file)}".tbi
+        recal_index="~{recal_file_index}"
+        ln -sf "$recal_index" "~{basename(recal_file)}.${recal_index##*.}"
 
         gatk ApplyVQSR \
             -R "$ref_fasta.fa" \
@@ -798,19 +823,23 @@ task variant_recalibrator {
     command <<<
         set -euo pipefail
 
-        ref_fasta=~{sub(basename(reference_fasta, ".gz"), ".(fasta|fa)?$", "")}
-        gunzip -c "~{reference_fasta}" > "$ref_fasta.fa" \
-            || ln -sf "~{reference_fasta}" "$ref_fasta.fa"
+        ref_fasta=~{sub(basename(reference_fasta, ".gz"), "\\.(fasta|fa)$", "")}
+        if [[ "~{reference_fasta}" == *.gz ]]; then
+            gunzip -c "~{reference_fasta}" > "$ref_fasta.fa"
+        else
+            ln -sf "~{reference_fasta}" "$ref_fasta.fa"
+        fi
         ln -sf "~{reference_fasta_index}" "$ref_fasta.fa.fai"
         ln -sf "~{reference_dict}" "$ref_fasta.dict"
 
         ln -sf "~{vcf}" "~{basename(vcf)}"
-        ln -sf "~{vcf_index}" "~{basename(vcf_index)}"
+        vcf_index="~{vcf_index}"
+        ln -sf "$vcf_index" "~{basename(vcf)}.${vcf_index##*.}"
 
         while read -r vcf <&3 && read -r index <&4; do
             basename="$(basename "$vcf")"
             ln -s "$vcf" "$basename"
-            ln -s "$index" "$basename".tbi
+            ln -s "$index" "$basename.${index##*.}"
             vcf_basenames+=( "$basename" )
         done 3< "~{write_lines(resource_vcfs)}" 4< "~{write_lines(resource_vcf_indices)}"
 
@@ -878,15 +907,22 @@ task calculate_genotype_posteriors {
         set -euo pipefail
 
         ln -sf "~{vcf}" "~{basename(vcf)}"
-        ln -sf "~{vcf_index}" "~{basename(vcf_index)}"
-        ln -sf "~{supporting_vcf}" "supporting.vcf.gz"
-        ln -sf "~{supporting_vcf_index}" "supporting.vcf.gz.tbi"
+        vcf_index="~{vcf_index}"
+        ln -sf "$vcf_index" "~{basename(vcf)}.${vcf_index##*.}"
+        # The supporting VCF keeps its own name and index extension, so plain
+        # `.vcf` files with `.idx` indexes work.
+        mkdir supporting
+        supporting="supporting/~{basename(supporting_vcf)}"
+        supporting_index="~{supporting_vcf_index}"
+        ln -sf "~{supporting_vcf}" "$supporting"
+        ln -sf "$supporting_index" "$supporting.${supporting_index##*.}"
 
         gatk CalculateGenotypePosteriors \
             -V "~{basename(vcf)}" \
-            -supporting "supporting.vcf.gz" \
+            -supporting "$supporting" \
             -O "~{prefix}.posteriors.vcf.gz"
 
+        rm -r supporting
         find . -maxdepth 1 -type l -delete
     >>>
 
@@ -920,7 +956,7 @@ task genotype_gvcfs {
         fasta: "Reference genome in FASTA format"
         fasta_index: "Index for FASTA format genome"
         dict: "Dictionary file for FASTA format genome"
-        prefix: "Prefix for the output GVCF. The extension `.g.vcf.gz` will be added."
+        prefix: "Prefix for the output VCF. The extension `.vcf.gz` will be added."
         modify_disk_size_gb: "Add to or subtract from dynamic memory allocation. Default memory is determined by the size of the inputs. Specified in GB."
     }
 
@@ -939,28 +975,32 @@ task genotype_gvcfs {
     command <<<
         set -euo pipefail
 
-        ref_fasta=~{sub(basename(fasta, ".gz"), ".(fasta|fa)?$", "")}
-        gunzip -c "~{fasta}" > "$ref_fasta.fa" \
-            || ln -sf "~{fasta}" "$ref_fasta.fa"
+        ref_fasta=~{sub(basename(fasta, ".gz"), "\\.(fasta|fa)$", "")}
+        if [[ "~{fasta}" == *.gz ]]; then
+            gunzip -c "~{fasta}" > "$ref_fasta.fa"
+        else
+            ln -sf "~{fasta}" "$ref_fasta.fa"
+        fi
         ln -sf "~{fasta_index}" "$ref_fasta.fa.fai"
         ln -sf "~{dict}" "$ref_fasta.dict"
 
         ln -sf "~{gvcf}" "~{basename(gvcf)}"
-        ln -sf "~{gvcf_index}" "~{basename(gvcf_index)}"
+        gvcf_index="~{gvcf_index}"
+        ln -sf "$gvcf_index" "~{basename(gvcf)}.${gvcf_index##*.}"
 
         gatk \
            --java-options "-Xmx4g" \
             GenotypeGVCFs \
             -R "$ref_fasta.fa" \
             -V "~{basename(gvcf)}" \
-            -O "~{prefix}.g.vcf.gz" \
+            -O "~{prefix}.vcf.gz" \
 
         find . -maxdepth 1 -type l -delete
     >>>
 
     output {
-        File vcf = "~{prefix}.g.vcf.gz"
-        File vcf_index = "~{prefix}.g.vcf.gz.tbi"
+        File vcf = "~{prefix}.vcf.gz"
+        File vcf_index = "~{prefix}.vcf.gz.tbi"
     }
 
     requirements {
@@ -1059,32 +1099,44 @@ task merge_vcfs {
         String output_vcf_name
     }
 
-    Int disk_size_gb = ceil(size(vcfs, "GB") * 2 + size(vcfs_indexes, "GB") * 2)
+    Int disk_size_gb = ceil(size(vcfs, "GB") * 2 + size(vcfs_indexes, "GB") * 2) + 10
+    # MergeVcfs writes a tabix index for compressed output and a Tribble index otherwise
+    String output_index_extension = if sub(output_vcf_name, "\\.gz$", "") != output_vcf_name
+        then ".tbi"
+        else ".idx"
 
     command <<<
         set -euo pipefail
 
-        for f in ~{sep(" ", squote(vcfs))}
-        do
-            ln -s "$f" .
-            basename "$f" >> "interval.list"
-        done
+        if [ ~{length(vcfs)} -ne ~{length(vcfs_indexes)} ]; then
+            >&2 echo "Got ~{length(vcfs)} VCFs but ~{length(vcfs_indexes)} indexes"
+            exit 1
+        fi
 
-        for f in ~{sep(" ", squote(vcfs_indexes))}
-        do
-            ln -s "$f" .
-        done
+        # Each VCF and its index go in their own folder, so inputs with the
+        # same file name don't clash. The index keeps its own extension.
+        i=0
+        while read -r vcf <&3 && read -r index <&4; do
+            mkdir -p "inputs/$i"
+            link="inputs/$i/$(basename "$vcf")"
+            ln -s "$vcf" "$link"
+            ln -s "$index" "$link.${index##*.}"
+            echo "$link" >> inputs.list
+            i=$(( i + 1 ))
+        done 3< "~{write_lines(vcfs)}" 4< "~{write_lines(vcfs_indexes)}"
 
         gatk \
             --java-options "-Xmx4g" \
             MergeVcfs \
-            INPUT="interval.list" \
+            INPUT="inputs.list" \
             OUTPUT="~{output_vcf_name}"
+
+        rm -r inputs inputs.list
     >>>
 
     output {
         File vcf = "~{output_vcf_name}"
-        File vcf_index = "~{output_vcf_name}.tbi"
+        File vcf_index = output_vcf_name + output_index_extension
     }
 
     requirements {

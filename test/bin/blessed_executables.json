@@ -1,0 +1,22 @@
+[
+  {
+    "path": "vcf_record_count.sh",
+    "hash": "8e544926af5c0996bb96dd5462612ec91d5f25a0576bb524b620b1cfdaf479d0"
+  },
+  {
+    "path": "lib.sh",
+    "hash": "6b052da3fdbb28255c0c9e27c27cdc56ac2b5cd590175bc999d26f13e81adbe9"
+  },
+  {
+    "path": "dict_sequence_count.sh",
+    "hash": "f02e1997619059f1080c52eec12535cfbd4b667f96d68421f0595b65fadab5a6"
+  },
+  {
+    "path": "file_contains.sh",
+    "hash": "1c6d29d0b0cb6c3a74a0e10b79a4d294155b10e6f918d49077dc21ce31e79555"
+  },
+  {
+    "path": "md5_verifies.sh",
+    "hash": "95080129a35bdbf1e5f63c4f1e4331f42c08da25ba22b2489f5ce76ffddfe357"
+  }
+]

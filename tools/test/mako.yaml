@@ -9,3 +9,18 @@ sort:
         - coordinate
       memory_gb:
         - 5
+  # A BAM index is only valid for coordinate order, so none is written for
+  # the other orders even though `write_index` defaults to true.
+  - name: no_index_for_other_orders
+    inputs:
+      bam:
+        - bams/test.bwa_aln_pe.chrY_chrM.bam
+      sort_order:
+        - queryname_natural
+        - template_coordinate
+      memory_gb:
+        - 5
+    assertions:
+      outputs:
+        sorted_bam_index:
+          - Defined: false

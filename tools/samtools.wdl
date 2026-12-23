@@ -769,6 +769,7 @@ task collate {
         n_cores=$(( n_cores - 1 ))
 
         samtools collate \
+            -T "$(pwd)/collate_tmp" \
             --threads "$n_cores" \
             ~{if fast_mode then "-f" else ""} \
             -o "~{outfile_name}" \
@@ -889,9 +890,13 @@ task bam_to_fastq {
         # -1 because samtools uses one more core than `--threads` specifies
         n_cores=$(( n_cores - 1 ))
 
+        # The producer runs in a subshell so its exit status (with pipefail)
+        # can be checked below. Otherwise a crash mid-stream could leave
+        # truncated FASTQs while the task succeeds.
         mkfifo bam_pipe
         if ! ~{collated} && ~{paired_end}; then
-            samtools collate \
+            (samtools collate \
+                -T "$(pwd)/collate_tmp" \
                 ~{if retain_collated_bam then "" else "-u"} \
                 --threads "$n_cores" \
                 ~{if fast_mode then "-f" else ""} \
@@ -900,11 +905,12 @@ task bam_to_fastq {
                 | tee ~{if retain_collated_bam
                     then "\"" + prefix + ".collated.bam\""
                     else ""} \
-                > bam_pipe \
+                > bam_pipe) \
                 &
         else
             samtools view -h --threads "$n_cores" "~{bam}" > bam_pipe &
         fi
+        producer_pid=$!
 
         samtools fastq \
             --threads "$n_cores" \
@@ -929,6 +935,7 @@ task bam_to_fastq {
                 else "\"" + prefix + ".fastq.gz\""} \
             bam_pipe
 
+        wait "$producer_pid"
         rm bam_pipe
 
         # Check that some output is non-empty
@@ -1134,6 +1141,7 @@ task position_sorted_fixmate {
         n_cores=$(( n_cores - 1 ))
 
         samtools collate \
+            -T "$(pwd)/collate_tmp" \
             --threads "$n_cores" \
             ~{if fast_mode then "-f" else ""} \
             -u \
@@ -1335,8 +1343,11 @@ task faidx {
         set -euo pipefail
 
         ref_fasta=~{basename(fasta, ".gz")}
-        gunzip -c "~{fasta}" > "$ref_fasta" \
-            || ln -sf "~{fasta}" "$ref_fasta"
+        if [[ "~{fasta}" == *.gz ]]; then
+            gunzip -c "~{fasta}" > "$ref_fasta"
+        else
+            ln -sf "~{fasta}" "$ref_fasta"
+        fi
 
         samtools faidx -o "~{outfile_name}" "$ref_fasta"
     >>>
@@ -1389,8 +1400,11 @@ task calmd {
         n_cores=$(( ~{ncpu} - 1 ))
 
         ref_fasta=~{basename(reference_fasta, ".gz")}
-        gunzip -c "~{reference_fasta}" > "$ref_fasta" \
-            || ln -sf "~{reference_fasta}" "$ref_fasta"
+        if [[ "~{reference_fasta}" == *.gz ]]; then
+            gunzip -c "~{reference_fasta}" > "$ref_fasta"
+        else
+            ln -sf "~{reference_fasta}" "$ref_fasta"
+        fi
 
         samtools calmd \
             --threads "$n_cores" \

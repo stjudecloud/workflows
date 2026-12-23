@@ -50,6 +50,10 @@ deepvariant:
         - true
       threads:
           - 2
+    assertions:
+      outputs:
+        runtime_html:
+          - Defined: true
 
   - name: vcf_stats_report
     tags: [gpu]
@@ -68,6 +72,10 @@ deepvariant:
         - true
       threads:
           - 2
+    assertions:
+      outputs:
+        vcf_stats:
+          - Defined: true
 
   - name: custom_haploid_chromosomes
     tags: [gpu]
@@ -152,6 +160,10 @@ deepsomatic:
         - WGS
       runtime_report:
         - true
+    assertions:
+      outputs:
+        runtime_html:
+          - Defined: true
 
   - name: vcf_stats_report
     tags: [gpu]
@@ -175,3 +187,7 @@ deepsomatic:
         - WGS
       vcf_stats_report:
         - true
+    assertions:
+      outputs:
+        vcf_stats:
+          - Defined: true

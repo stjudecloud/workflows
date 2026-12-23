@@ -22,8 +22,14 @@ task mutect2 {
         germline_resource_vcf_index: "Index file for the germline resource VCF"
         panel_of_normals_vcf: "Optional VCF file with panel of normals for Mutect2, recommended to be generated from a large set of normal samples processed with Mutect2"
         panel_of_normals_vcf_index: "Index file for the panel of normals VCF"
-        normal_sample_name: "Name of the normal sample"
-        tumor_sample_name: "Name of the tumor sample"
+        normal_sample_name: {
+            description: "Name of the normal sample. Must match the `SM` tag in the normal BAM's read groups.",
+            help: "If not provided, it is read from the normal BAM with `gatk GetSampleName`.",
+        }
+        tumor_sample_name: {
+            description: "Name of the tumor sample. Must match the `SM` tag in the tumor BAM's read groups.",
+            help: "If not provided, Mutect2 treats every sample that isn't the normal sample as tumor.",
+        }
         output_prefix: "Prefix for output file. The extension '.vcf.gz' will be added."
         threads: "Number of threads to use"
         modify_disk_size_gb: "Additional disk size in GB to allocate"
@@ -41,8 +47,10 @@ task mutect2 {
         File? germline_resource_vcf_index
         File? panel_of_normals_vcf
         File? panel_of_normals_vcf_index
-        String normal_sample_name = basename(normal_bam, ".bam")
-        String tumor_sample_name = basename(tumor_bam, ".bam")
+        # SECURITY: untrusted input, see "Untrusted string inputs" in best-practices.md
+        env String? normal_sample_name
+        # SECURITY: untrusted input, see "Untrusted string inputs" in best-practices.md
+        env String? tumor_sample_name
         String output_prefix = "mutect2_somatic_variants"
         Int threads = 4
         Int modify_disk_size_gb = 0
@@ -51,40 +59,67 @@ task mutect2 {
     Int disk_size_gb = ceil(size(reference_fasta, "GB") * 2) + ceil(size(normal_bam, "GB")
         * 2) + ceil(size(tumor_bam, "GB") * 2) + 20 + modify_disk_size_gb
 
-    String tumor = basename(tumor_bam)
-    String normal = basename(normal_bam)
+    # Tumor and normal are linked into separate folders so BAMs with the same
+    # file name can't overwrite each other.
+    String tumor = "tumor/" + basename(tumor_bam)
+    String normal = "normal/" + basename(normal_bam)
     String germline = basename(select_first([germline_resource_vcf, ""]))
     String panel = basename(select_first([panel_of_normals_vcf, ""]))
 
     command <<<
         set -euo pipefail
 
-        ref_fasta=~{sub(basename(reference_fasta, ".gz"), ".(fasta|fa)?$", "")}
-        gunzip -c "~{reference_fasta}" > "$ref_fasta.fa" \
-            || ln -sf "~{reference_fasta}" "$ref_fasta.fa"
+        ref_fasta=~{sub(basename(reference_fasta, ".gz"), "\\.(fasta|fa)$", "")}
+        if [[ "~{reference_fasta}" == *.gz ]]; then
+            gunzip -c "~{reference_fasta}" > "$ref_fasta.fa"
+        else
+            ln -sf "~{reference_fasta}" "$ref_fasta.fa"
+        fi
         ln -sf "~{reference_fasta_index}" "$ref_fasta.fa.fai"
         ln -sf "~{reference_fasta_dict}" "$ref_fasta.dict"
 
+        mkdir tumor normal
         ln -sf "~{tumor_bam}" "~{tumor}"
         ln -sf "~{tumor_bam_index}" "~{tumor}.bai"
         ln -sf "~{normal_bam}" "~{normal}"
         ln -sf "~{normal_bam_index}" "~{normal}.bai"
 
-        if ~{defined(germline_resource_vcf)} && ~{defined(germline_resource_vcf_index)}; then
+        # Each resource is linked whenever it is given, so Mutect2 is never
+        # pointed at a missing file. Indexes keep their own extension (`.tbi`
+        # for `.vcf.gz`, `.idx` for plain `.vcf`).
+        if ~{defined(germline_resource_vcf)}; then
             ln -sf "~{germline_resource_vcf}" "~{germline}"
-            ln -sf "~{germline_resource_vcf_index}" "~{germline}".tbi
         fi
-        if ~{defined(panel_of_normals_vcf)} && ~{defined(panel_of_normals_vcf_index)}; then
+        if ~{defined(germline_resource_vcf_index)}; then
+            germline_index="~{germline_resource_vcf_index}"
+            ln -sf "$germline_index" "~{germline}.${germline_index##*.}"
+        fi
+        if ~{defined(panel_of_normals_vcf)}; then
             ln -sf "~{panel_of_normals_vcf}" "~{panel}"
-            ln -sf "~{panel_of_normals_vcf_index}" "~{panel}".tbi
+        fi
+        if ~{defined(panel_of_normals_vcf_index)}; then
+            panel_index="~{panel_of_normals_vcf_index}"
+            ln -sf "$panel_index" "~{panel}.${panel_index##*.}"
+        fi
+
+        normal_sample_name="${normal_sample_name:-}"
+        if [ -z "$normal_sample_name" ]; then
+            gatk GetSampleName -I "~{normal}" -O normal_sample_name.txt
+            normal_sample_name=$(cat normal_sample_name.txt)
+            rm normal_sample_name.txt
+        fi
+
+        tumor_args=()
+        if [ -n "${tumor_sample_name:-}" ]; then
+            tumor_args+=(-tumor "$tumor_sample_name")
         fi
 
         gatk Mutect2 \
             -R "$ref_fasta.fa" \
             -I "~{tumor}" \
             -I "~{normal}" \
-            -normal "~{normal_sample_name}" \
-            -tumor "~{tumor_sample_name}" \
+            -normal "$normal_sample_name" \
+            "${tumor_args[@]}" \
             ~{if defined(germline_resource_vcf)
                 then "-germline-resource '" + germline + "'"
                 else ""} \
@@ -94,6 +129,7 @@ task mutect2 {
             -O "~{output_prefix}.vcf.gz" \
             --native-pair-hmm-threads "~{threads}"
 
+        rm -r tumor normal
         find . -maxdepth 1 -type l -delete
     >>>
 
@@ -153,14 +189,18 @@ task filter_mutect {
     command <<<
         set -euo pipefail
 
-        ref_fasta=~{sub(basename(reference_fasta, ".gz"), ".(fasta|fa)?$", "")}
-        gunzip -c "~{reference_fasta}" > "$ref_fasta.fa" \
-             || ln -sf "~{reference_fasta}" "$ref_fasta.fa"
+        ref_fasta=~{sub(basename(reference_fasta, ".gz"), "\\.(fasta|fa)$", "")}
+        if [[ "~{reference_fasta}" == *.gz ]]; then
+            gunzip -c "~{reference_fasta}" > "$ref_fasta.fa"
+        else
+            ln -sf "~{reference_fasta}" "$ref_fasta.fa"
+        fi
         ln -sf "~{reference_fasta_index}" "$ref_fasta.fa.fai"
         ln -sf "~{reference_fasta_dict}" "$ref_fasta.dict"
 
         ln -sf "~{unfiltered_somatic_vcf}" "~{basename(unfiltered_somatic_vcf)}"
-        ln -sf "~{unfiltered_somatic_vcf_index}" "~{basename(unfiltered_somatic_vcf_index)}"
+        unfiltered_index="~{unfiltered_somatic_vcf_index}"
+        ln -sf "$unfiltered_index" "~{basename(unfiltered_somatic_vcf)}.${unfiltered_index##*.}"
         ln -sf "~{unfiltered_somatic_vcf_stats}" "~{basename(unfiltered_somatic_vcf_stats)}"
 
         gatk --java-options "-Xmx~{24000}m" \
@@ -289,12 +329,17 @@ task get_pileup_summaries {
         ln -sf "~{bam}" "~{name}.bam"
         ln -sf "~{bam_index}" "~{name}.bam.bai"
         ln -sf "~{intervals}" "~{basename(intervals)}"
-        ln -sf "~{intervals_index}" "~{basename(intervals_index)}"
+        intervals_index="~{intervals_index}"
+        ln -sf "$intervals_index" "~{basename(intervals)}.${intervals_index##*.}"
         ln -sf "~{variants}" "~{basename(variants)}"
-        ln -sf "~{variants_index}" "~{basename(variants_index)}"
-        ref_fasta=~{sub(basename(reference_fasta, ".gz"), ".(fasta|fa)?$", "")}
-        gunzip -c "~{reference_fasta}" > "$ref_fasta.fa" \
-            || ln -sf "~{reference_fasta}" "$ref_fasta.fa"
+        variants_index="~{variants_index}"
+        ln -sf "$variants_index" "~{basename(variants)}.${variants_index##*.}"
+        ref_fasta=~{sub(basename(reference_fasta, ".gz"), "\\.(fasta|fa)$", "")}
+        if [[ "~{reference_fasta}" == *.gz ]]; then
+            gunzip -c "~{reference_fasta}" > "$ref_fasta.fa"
+        else
+            ln -sf "~{reference_fasta}" "$ref_fasta.fa"
+        fi
         ln -sf "~{reference_fasta_index}" "$ref_fasta.fa.fai"
         ln -sf "~{reference_fasta_dict}" "$ref_fasta.dict"
 

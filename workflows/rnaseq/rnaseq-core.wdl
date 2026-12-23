@@ -183,25 +183,34 @@ workflow rnaseq_core {
         read_groups,
     }
 
-    scatter (pair in zip(read_one_fastqs_gz, read_two_fastqs_gz)) {
+    # Single-end when no read two FASTQs are given
+    Boolean paired_end = length(read_two_fastqs_gz) > 0
+
+    scatter (fastq_index in range(length(read_one_fastqs_gz))) {
+        File? read_two_fastq = if paired_end
+            then read_two_fastqs_gz[fastq_index]
+            else None
         if (enable_read_trimming) {
             call fp.fastp as trim after validate {
-                read_one_fastq = pair.left,
-                read_two_fastq = pair.right,
+                read_one_fastq = read_one_fastqs_gz[fastq_index],
+                read_two_fastq,
                 output_fastq = enable_read_trimming,
             }
         }
         if (!enable_read_trimming) {
             call fp.fastp after validate {
-                read_one_fastq = pair.left,
-                read_two_fastq = pair.right,
+                read_one_fastq = read_one_fastqs_gz[fastq_index],
+                read_two_fastq,
                 output_fastq = enable_read_trimming,
             }
         }
     }
 
+    # fastp writes single-end reads to a different output than read one of a pair
     Array[File] chosen_r1s = if enable_read_trimming
-        then select_all(trim.read_one_fastq_gz)
+        then (if paired_end
+            then select_all(trim.read_one_fastq_gz)
+            else select_all(trim.single_end_reads_fastq_gz))
         else read_one_fastqs_gz
     Array[File] chosen_r2s = if enable_read_trimming
         then select_all(trim.read_two_fastq_gz)

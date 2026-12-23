@@ -1,7 +1,25 @@
+# The checksum file must name the input by file name only, so `md5sum -c`
+# works outside the container. `md5_verifies.sh` runs `md5sum -c` next to the
+# fixture.
 compute_checksum:
   - name: works
     inputs:
       file:
         - umap.csv
+    assertions:
+      custom:
+        md5_verifies.sh: [ "$OUTPUTS", "md5sum", "umap.csv" ]
+  - name: works_markdown
+    inputs:
+      file:
         - README.md
+    assertions:
+      custom:
+        md5_verifies.sh: [ "$OUTPUTS", "md5sum", "README.md" ]
+  - name: works_tarball
+    inputs:
+      file:
         - tarball.tar.gz
+    assertions:
+      custom:
+        md5_verifies.sh: [ "$OUTPUTS", "md5sum", "tarball.tar.gz" ]

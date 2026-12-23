@@ -113,6 +113,19 @@ validate_bam:
     assertions:
       exit_code: 3
   # TODO mock BAMs that trigger rc=1 and rc=2
+  # This BAM has validation problems. With `deny_warnings` on and
+  # `deny_errors` off, the task must still fail (bash operator precedence used
+  # to let it pass).
+  - name: deny_warnings_without_deny_errors
+    inputs:
+      bam:
+        - bams/test.PE.2_RGs.Aligned.out.sorted.bam
+      deny_warnings:
+        - true
+      deny_errors:
+        - false
+    assertions:
+      should_fail: true
 sort:
   - name: works
     inputs:
@@ -168,6 +181,15 @@ clean_sam:
         - SILENT
       memory_gb:
         - 5
+  # Picard only indexes coordinate-sorted output, so there is no index here.
+  - name: queryname_sorted
+    inputs:
+      bam:
+        - bams/test.queryname_sorted.bam
+    assertions:
+      outputs:
+        cleaned_bam_index:
+          - Defined: false
 collect_wgs_metrics:
   - name: works
     inputs:
@@ -212,7 +234,37 @@ merge_vcfs:
           - [vcfs/test1.vcf.gz.tbi, vcfs/test2.vcf.gz.tbi]
       output_vcf_name:
         - merged.vcf.gz
-
+  # Inputs with the same file name from different folders, as scattered
+  # tasks produce. Both records must be in the output.
+  - name: same_file_names
+    inputs:
+      $vcfs:
+        vcfs:
+          - [ vcfs/same_name/a/test.vcf.gz, vcfs/same_name/b/test.vcf.gz ]
+        vcfs_indexes:
+          - [ vcfs/same_name/a/test.vcf.gz.tbi, vcfs/same_name/b/test.vcf.gz.tbi ]
+      output_vcf_name:
+        - merged.vcf.gz
+    assertions:
+      custom:
+        vcf_record_count.sh: [ "$OUTPUTS", "merged_vcf", "2" ]
+  # A plain `.vcf` input with an `.idx` index, and a plain `.vcf` output,
+  # which Picard indexes as `.idx`.
+  - name: plain_vcf
+    inputs:
+      $vcfs:
+        vcfs:
+          - [ vcfs/test1.vcf, vcfs/test2.vcf.gz ]
+        vcfs_indexes:
+          - [ vcfs/test1.vcf.idx, vcfs/test2.vcf.gz.tbi ]
+      output_vcf_name:
+        - merged.vcf
+    assertions:
+      outputs:
+        merged_vcf_index:
+          - Name: merged.vcf.idx
+      custom:
+        vcf_record_count.sh: [ "$OUTPUTS", "merged_vcf", "2" ]
 scatter_interval_list:
   - name: works
     inputs:
@@ -222,11 +274,24 @@ scatter_interval_list:
         - 2
 
 create_sequence_dictionary:
+  # Picard echoes its resolved arguments to stderr. Without `--OUTPUT` it
+  # writes the dictionary next to the input FASTA and the task's output is an
+  # empty file, which fails when inputs are read-only (#345).
   - name: works
     inputs:
       fasta:
         - reference/GRCh38.chrY_chrM.fa
+    assertions:
+      stderr:
+        - 'CreateSequenceDictionary --OUTPUT GRCh38\.chrY_chrM\.dict '
+      custom:
+        dict_sequence_count.sh: [ "$OUTPUTS", "dictionary", "2" ]
   - name: gzipped_fasta
     inputs:
       fasta:
         - reference/GRCh38.chr9_chr22.fa.gz
+    assertions:
+      stderr:
+        - 'CreateSequenceDictionary --OUTPUT GRCh38\.chr9_chr22\.dict '
+      custom:
+        dict_sequence_count.sh: [ "$OUTPUTS", "dictionary", "2" ]

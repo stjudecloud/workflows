@@ -76,24 +76,42 @@ workflow chipseq_standard_experimental {
     call b2fq.bam_to_fastqs after validate_input_bam {
         bam = selected_bam,
         paired_end = false,
+        concatenate = false,  # each read group's FASTQ is aligned separately
         use_all_cores,
     }
 
-    scatter (pair in zip(bam_to_fastqs.read1s, get_read_groups.read_groups)) {
+    # Pair each FASTQ with its read group by ID. The FASTQs are named
+    # `<BAM name>.<read group ID>.fastq.gz`, but their order is set by a glob,
+    # which needn't match the order of `get_read_groups`.
+    String split_prefix = basename(selected_bam, ".bam")
+    scatter (fastq in bam_to_fastqs.read1s) {
+        scatter (rg in get_read_groups.read_groups) {
+            if (basename(fastq) == "~{split_prefix}.~{rg.ID}.fastq.gz") {
+                ReadGroup matching_read_group = rg
+            }
+        }
+        # Fails if no read group matches the FASTQ
+        Pair[File, ReadGroup] fastq_and_read_group = (fastq, select_first(
+            matching_read_group
+        ))
+
         if (enable_read_trimming) {
             call fp.fastp as trim {
-                read_one_fastq = pair.left,
+                read_one_fastq = fastq_and_read_group.left,
                 output_fastq = enable_read_trimming,
             }
         }
         if (!enable_read_trimming) {
             call fp.fastp {
-                read_one_fastq = pair.left,
+                read_one_fastq = fastq_and_read_group.left,
                 output_fastq = enable_read_trimming,
             }
         }
 
-        File chosen_fastq = select_first([trim.single_end_reads_fastq_gz, pair.left])
+        File chosen_fastq = select_first([
+            trim.single_end_reads_fastq_gz,
+            fastq_and_read_group.left,
+        ])
 
         call seaseq_util.basicfastqstats as basic_stats {
             fastqfile = chosen_fastq,
@@ -111,7 +129,7 @@ workflow chipseq_standard_experimental {
         ])
 
         call read_group.read_group_to_string {
-            read_group = pair.right,
+            read_group = fastq_and_read_group.right,
             format_as_sam_record = true,
         }
         call util.add_to_bam_header {
@@ -120,7 +138,7 @@ workflow chipseq_standard_experimental {
         }
         call samtools.addreplacerg {
             bam = add_to_bam_header.reheadered_bam,
-            read_group_id = pair.right.ID,
+            read_group_id = fastq_and_read_group.right.ID,
         }
     }
 

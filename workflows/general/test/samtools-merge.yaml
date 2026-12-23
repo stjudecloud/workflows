@@ -1,0 +1,45 @@
+samtools_merge:
+  # `max_length` is lowered so the batching paths run with a few small BAMs:
+  # exactly `max_length` inputs (no batching), one more than `max_length`, and
+  # an exact multiple of `max_length` (which used to create an empty batch).
+  - name: exactly_max_length
+    inputs:
+      bams:
+        - [ bams/test.bam, bams/test2.bam ]
+      prefix:
+        - merged
+      max_length:
+        - 2
+    assertions:
+      outputs:
+        merged_bam:
+          - Name: merged.bam
+  - name: one_more_than_max_length
+    inputs:
+      bams:
+        - [ bams/test.bam, bams/test2.bam, bams/test.extra_RG.bam ]
+      prefix:
+        - merged
+      max_length:
+        - 2
+    assertions:
+      outputs:
+        merged_bam:
+          - Name: merged.bam
+  - name: multiple_of_max_length
+    inputs:
+      bams:
+        - [
+          bams/test.bam,
+          bams/test2.bam,
+          bams/test.extra_RG.bam,
+          bams/test.unaccounted_read.bam,
+        ]
+      prefix:
+        - merged
+      max_length:
+        - 2
+    assertions:
+      outputs:
+        merged_bam:
+          - Name: merged.bam

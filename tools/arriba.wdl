@@ -199,7 +199,9 @@ task arriba {
     Int bam_size_gb = ceil(size(bam, "GB"))
     Int disk_size_gb = bam_size_gb + ceil(size(gtf, "GB")) + ceil(size(reference_fasta_gz, "GB"
     )) + modify_disk_size_gb
-    Int memory_gb = bam_size_gb + modify_memory_gb
+    # Arriba holds the whole assembly (about 4x the gzipped FASTA) and the
+    # annotation in memory, on top of what the alignments need.
+    Int memory_gb = bam_size_gb + ceil(size(reference_fasta_gz, "GB") * 4) + 4 + modify_memory_gb
 
     command <<<
         set -euo pipefail
@@ -295,8 +297,11 @@ task arriba_tsv_to_vcf {
         set -euo pipefail
 
         fasta_name=~{basename(reference_fasta, ".gz")}
-        gunzip -c "~{reference_fasta}" > "$fasta_name" \
-            || ln -sf "~{reference_fasta}" "$fasta_name"
+        if [[ "~{reference_fasta}" == *.gz ]]; then
+            gunzip -c "~{reference_fasta}" > "$fasta_name"
+        else
+            ln -sf "~{reference_fasta}" "$fasta_name"
+        fi
 
         convert_fusions_to_vcf.sh \
             "$fasta_name" \
@@ -402,7 +407,11 @@ task arriba_annotate_exon_numbers {
         set -euo pipefail
 
         gtf_name=~{basename(gtf, ".gz")}
-        gunzip -c "~{gtf}" > "$gtf_name" || ln -sf "~{gtf}" "$gtf_name"
+        if [[ "~{gtf}" == *.gz ]]; then
+            gunzip -c "~{gtf}" > "$gtf_name"
+        else
+            ln -sf "~{gtf}" "$gtf_name"
+        fi
 
         annotate_exon_numbers.sh \
             "~{fusions}" \

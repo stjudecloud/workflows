@@ -21,7 +21,7 @@ task sort {
         description: "Sorts the input BAM file"
         outputs: {
             sorted_bam: "The input BAM after it has been sorted according to `sort_order`",
-            sorted_bam_index: "The index file for the sorted BAM file, if `write_index` is true",
+            sorted_bam_index: "The index file for the sorted BAM file. Only produced when `write_index` is true and `sort_order` is `coordinate`.",
         }
     }
 
@@ -32,7 +32,7 @@ task sort {
             group: "Common",
         }
         prefix: "Prefix for the sorted BAM file and accessory files. The extension `.bam` will be added."
-        write_index: "Write a BAM index file for the sorted BAM file."
+        write_index: "Write a BAM index file for the sorted BAM file. Ignored unless `sort_order` is `coordinate`."
         verify: "Only verify sort order. Does not sort the BAM file."
         memory_gb: "RAM to allocate for task, specified in GB"
         modify_disk_size_gb: "Add to or subtract from dynamic disk space allocation. Default disk size is determined by the size of the inputs. Specified in GB."
@@ -57,7 +57,8 @@ task sort {
 
     Int task_mem_gb = max(memory_gb - 2, 2)  # Reserve 2GB for overhead
 
-    Boolean index = if sort_order == SortOrder.queryname then false else write_index
+    # A BAM index is only valid for coordinate-sorted output
+    Boolean index = sort_order == SortOrder.coordinate && write_index
 
     command <<<
         set -euo pipefail

@@ -99,11 +99,18 @@ task build_star_db {
         fi
 
         gtf_name=~{basename(gtf, ".gz")}
-        gunzip -c "~{gtf}" > "$gtf_name" || ln -sf "~{gtf}" "$gtf_name"
+        if [[ "~{gtf}" == *.gz ]]; then
+            gunzip -c "~{gtf}" > "$gtf_name"
+        else
+            ln -sf "~{gtf}" "$gtf_name"
+        fi
 
         ref_fasta="~{basename(reference_fasta, ".gz")}"
-        gunzip -c "~{reference_fasta}" > "$ref_fasta" \
-            || ln -sf "~{reference_fasta}" "$ref_fasta"
+        if [[ "~{reference_fasta}" == *.gz ]]; then
+            gunzip -c "~{reference_fasta}" > "$ref_fasta"
+        else
+            ln -sf "~{reference_fasta}" "$ref_fasta"
+        fi
 
         mkdir "~{db_name}"
         STAR --runMode genomeGenerate \
